@@ -13,12 +13,21 @@ const OPENROUTER_MODELS = [
   "openrouter/free",
 ];
 
-const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
+const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const AI_CLASSES = ["happy", "sad", "humor", "shouting", "threat", "formal", "informal", "normal"];
+const UI_CLASS_META = {
+  happy: { en: "Happy / Joyful", ar: "سعيد / فرحان", emoji: "😊", color: "#16a34a" },
+};
 
 let API_ONLINE = false;
 let BUNDLE = null;
 let LANG_MODE = "auto";
 let API_KEY = localStorage.getItem(AI_KEY_STORAGE) || localStorage.getItem(LEGACY_GROQ_STORAGE) || "";
+let CACHED_GEMINI_MODEL = null;
+
+function getClassMeta(cls) {
+  return UI_CLASS_META[cls] || (BUNDLE && BUNDLE.class_metadata[cls]) || { en: cls, ar: cls, emoji: "📄", color: "#4f46e5" };
+}
 
 function detectProvider(key) {
   const k = (key || "").trim();
@@ -29,7 +38,7 @@ function detectProvider(key) {
 }
 
 function providerLabel(provider) {
-  if (provider === "gemini") return "Google Gemini (2.5 Flash)";
+  if (provider === "gemini") return `Google Gemini (${CACHED_GEMINI_MODEL || "3.8 Flash"})`;
   if (provider === "openrouter") return "OpenRouter Free AI";
   if (provider === "groq") return "Groq AI (Llama 3.3 70B)";
   return "AI API";
@@ -158,24 +167,49 @@ function parseJsonSafe(rawText) {
   return JSON.parse(clean);
 }
 
+async function discoverGeminiModel(apiKey) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+  const res = await fetch(url);
+  if (!res.ok) return null;
+  const data = await res.json();
+  const models = (data.models || []).filter(
+    (m) =>
+      Array.isArray(m.supportedGenerationMethods) &&
+      m.supportedGenerationMethods.includes("generateContent") &&
+      !/embed|imagen|veo|tts|audio|robotics/i.test(m.name || "")
+  );
+  const flash = models.filter((m) => /flash/i.test(m.name || "")).sort((a, b) => b.name.localeCompare(a.name));
+  const chosen = (flash[0] || models[0])?.name?.replace(/^models\//, "") || null;
+  if (chosen) CACHED_GEMINI_MODEL = chosen;
+  return chosen;
+}
+
+async function _invokeGeminiModel(model, systemPrompt, userPrompt, temperature, maxTokens) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(API_KEY)}`;
+  return fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      generationConfig: {
+        temperature,
+        maxOutputTokens: maxTokens,
+        responseMimeType: "application/json",
+      },
+    }),
+  });
+}
+
 async function callGemini(systemPrompt, userPrompt, temperature = 0.2, maxTokens = 260) {
   let lastError = null;
-  for (const model of GEMINI_MODELS) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(API_KEY)}`;
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-        generationConfig: {
-          temperature,
-          maxOutputTokens: maxTokens,
-          responseMimeType: "application/json",
-        },
-      }),
-    });
+  const candidates = [...new Set([...(CACHED_GEMINI_MODEL ? [CACHED_GEMINI_MODEL] : []), ...GEMINI_MODELS])];
+
+  for (const model of candidates) {
+    const res = await _invokeGeminiModel(model, systemPrompt, userPrompt, temperature, maxTokens);
     if (res.ok) {
+      CACHED_GEMINI_MODEL = model;
+      refreshAiUi();
       const json = await res.json();
       const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
       return parseJsonSafe(text);
@@ -189,6 +223,18 @@ async function callGemini(systemPrompt, userPrompt, temperature = 0.2, maxTokens
       continue;
     }
     throw new Error(`Gemini API Error (${res.status}): ${errText}`);
+  }
+
+  // Fallback: dynamically discover available Gemini model for this API key
+  const discovered = await discoverGeminiModel(API_KEY);
+  if (discovered && !candidates.includes(discovered)) {
+    const res = await _invokeGeminiModel(discovered, systemPrompt, userPrompt, temperature, maxTokens);
+    if (res.ok) {
+      refreshAiUi();
+      const json = await res.json();
+      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return parseJsonSafe(text);
+    }
   }
   throw lastError || new Error("تعذر الاتصال بـ Gemini API.");
 }
@@ -270,26 +316,26 @@ async function classifyWithAI(text, lang) {
   const sysPrompt =
     "You are an expert bilingual (Arabic + English) speech tone classifier. " +
     "Analyze the user's text and classify it into EXACTLY ONE primary label from: " +
-    "sad, humor, shouting, threat, formal, informal, normal. " +
+    "happy, sad, humor, shouting, threat, formal, informal, normal. " +
     "Return valid JSON ONLY with keys: " +
-    '"label" (one of the 7 labels), ' +
+    '"label" (one of the 8 labels), ' +
     '"confidence" (number 50-99), ' +
     `"reason" (one short clear sentence in ${isAr ? "Egyptian Arabic" : "English"} explaining why this text expresses that tone), ` +
-    '"scores" (object mapping all 7 labels: sad, humor, shouting, threat, formal, informal, normal to percentages summing to 100).';
+    '"scores" (object mapping all 8 labels: happy, sad, humor, shouting, threat, formal, informal, normal to percentages summing to 100).';
 
-  const res = await callAI(sysPrompt, text, 0.15, 240);
+  const res = await callAI(sysPrompt, text, 0.15, 280);
 
-  const valid = new Set(BUNDLE.tone_classes);
+  const valid = new Set(AI_CLASSES);
   const label = valid.has(res.label) ? res.label : "normal";
   const rawScores = res.scores || {};
   const probs = {};
   let sum = 0;
-  BUNDLE.tone_classes.forEach((c) => {
+  AI_CLASSES.forEach((c) => {
     const v = Math.max(0, Number(rawScores[c] ?? (c === label ? res.confidence || 85 : 2)));
     probs[c] = v;
     sum += v;
   });
-  BUNDLE.tone_classes.forEach((c) => {
+  AI_CLASSES.forEach((c) => {
     probs[c] = Number((probs[c] / (sum || 1)).toFixed(4));
   });
 
@@ -572,7 +618,7 @@ async function runClassify() {
   }
 
   const pred = data.prediction;
-  const meta = BUNDLE.class_metadata[pred.label];
+  const meta = getClassMeta(pred.label);
   document.getElementById("tone-result-card").style.borderTopColor = meta.color;
   document.getElementById("res-emoji").textContent = meta.emoji;
   document.getElementById("res-ar").textContent = meta.ar;
@@ -587,8 +633,9 @@ async function runClassify() {
 
   const barsEl = document.getElementById("prob-bars");
   barsEl.innerHTML = "";
-  const sorted = BUNDLE.tone_classes
-    .map((cls) => ({ cls, pct: (pred.probabilities[cls] || 0) * 100, m: BUNDLE.class_metadata[cls] }))
+  const clsKeys = Object.keys(pred.probabilities || {});
+  const sorted = clsKeys
+    .map((cls) => ({ cls, pct: (pred.probabilities[cls] || 0) * 100, m: getClassMeta(cls) }))
     .sort((a, b) => b.pct - a.pct);
 
   sorted.forEach(({ pct, m }) => {
