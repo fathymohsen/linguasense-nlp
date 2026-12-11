@@ -1,19 +1,17 @@
-/* LinguaSense Dual-Mode App: Course 7-Class Model + Browser Open-Domain Qwen2.5 AI */
+/* LinguaSense — Direct Groq API (Llama 3.3 70B) + Instant Course Model Fallback */
+
+const GROQ_KEY_STORAGE = "linguasense_groq_key";
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
 
 let API_ONLINE = false;
 let BUNDLE = null;
 let LANG_MODE = "auto";
-let LM_ENGINE = "lstm";
-
-// Qwen2.5 Open-Domain AI Worker state
-let AI_WORKER = null;
-let AI_READY = false;
-let AI_ACTIVE = false;
-let AI_REQ_ID = 0;
-const AI_PENDING = new Map();
+let GROQ_KEY = localStorage.getItem(GROQ_KEY_STORAGE) || "";
 
 async function init() {
   bindEvents();
+  refreshGroqUi();
 
   try {
     const ctrl = new AbortController();
@@ -56,15 +54,6 @@ function bindEvents() {
     });
   });
 
-  document.querySelectorAll(".mini-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll(".mini-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      LM_ENGINE = btn.dataset.lm;
-      runPredict();
-    });
-  });
-
   document.querySelectorAll("#tone-demos .chip").forEach((btn) => {
     btn.addEventListener("click", () => {
       document.getElementById("tone-input").value = btn.dataset.text;
@@ -79,100 +68,181 @@ function bindEvents() {
     });
   });
 
-  document.getElementById("btn-classify").addEventListener("click", runClassify);
-  document.getElementById("btn-predict").addEventListener("click", runPredict);
-  document.getElementById("btn-enable-ai").addEventListener("click", toggleOrLoadAi);
-}
-
-// ============================================================================
-// OPEN-DOMAIN QWEN2.5 WEB WORKER CONTROL
-// ============================================================================
-function toggleOrLoadAi() {
-  const btn = document.getElementById("btn-enable-ai");
-  const statusEl = document.getElementById("ai-status-text");
-  const progWrap = document.getElementById("ai-progress-wrap");
-
-  if (AI_READY) {
-    AI_ACTIVE = !AI_ACTIVE;
-    updateAiUiState();
+  document.getElementById("btn-save-groq").addEventListener("click", () => {
+    const val = document.getElementById("groq-key-input").value.trim();
+    if (!val) return;
+    GROQ_KEY = val;
+    localStorage.setItem(GROQ_KEY_STORAGE, val);
+    document.getElementById("groq-key-input").value = "";
+    refreshGroqUi();
     runClassify();
     runPredict();
-    return;
-  }
-
-  if (AI_WORKER) return; // already loading
-
-  btn.disabled = true;
-  btn.textContent = "⏳ جاري التحضير...";
-  progWrap.classList.remove("hidden");
-
-  AI_WORKER = new Worker("./ai_worker.js", { type: "module" });
-  AI_WORKER.onmessage = (event) => {
-    const msg = event.data || {};
-    if (msg.type === "progress") {
-      const pct = Math.min(100, Math.max(0, msg.progress || 0));
-      document.getElementById("ai-progress-pct").textContent = `${pct}%`;
-      document.getElementById("ai-progress-fill").style.width = `${pct}%`;
-    } else if (msg.type === "ready") {
-      AI_READY = true;
-      AI_ACTIVE = true;
-      progWrap.classList.add("hidden");
-      btn.disabled = false;
-      updateAiUiState();
-      runClassify();
-      runPredict();
-    } else if (msg.type === "classify_result" || msg.type === "complete_result") {
-      const resolver = AI_PENDING.get(msg.id);
-      if (resolver) {
-        AI_PENDING.delete(msg.id);
-        resolver.resolve(msg);
-      }
-    } else if (msg.type === "error") {
-      if (msg.id && AI_PENDING.has(msg.id)) {
-        const resolver = AI_PENDING.get(msg.id);
-        AI_PENDING.delete(msg.id);
-        resolver.reject(new Error(msg.message));
-      } else {
-        progWrap.classList.add("hidden");
-        btn.disabled = false;
-        btn.textContent = "✨ إعادة محاولة تفعيل Qwen2.5 AI";
-        statusEl.textContent = `⚠️ تعذر تحميل النموذج: ${msg.message}`;
-        AI_WORKER = null;
-      }
-    }
-  };
-
-  AI_WORKER.postMessage({ type: "load" });
-}
-
-function updateAiUiState() {
-  const btn = document.getElementById("btn-enable-ai");
-  const statusEl = document.getElementById("ai-status-text");
-  const lmGroup = document.getElementById("lm-toggle-group");
-
-  if (AI_ACTIVE) {
-    statusEl.textContent = "🟢 الذكاء الكامل مفعّل (Qwen2.5 AI — يفهم ويكمل أي جملة)";
-    btn.textContent = "التبديل للوضع السريع";
-    btn.classList.add("active");
-    lmGroup.classList.add("hidden");
-  } else {
-    statusEl.textContent = "⚡ الوضع السريع: نموذج المنهج المدرب (7 فئات)";
-    btn.textContent = "✨ تفعيل Qwen2.5 AI (يفهم أي نص)";
-    btn.classList.remove("active");
-    lmGroup.classList.remove("hidden");
-  }
-}
-
-function askWorker(payload) {
-  return new Promise((resolve, reject) => {
-    const id = ++AI_REQ_ID;
-    AI_PENDING.set(id, { resolve, reject });
-    AI_WORKER.postMessage({ ...payload, id });
   });
+
+  document.getElementById("btn-clear-groq").addEventListener("click", () => {
+    GROQ_KEY = "";
+    localStorage.removeItem(GROQ_KEY_STORAGE);
+    refreshGroqUi();
+    runClassify();
+    runPredict();
+  });
+
+  document.getElementById("btn-classify").addEventListener("click", runClassify);
+  document.getElementById("btn-predict").addEventListener("click", runPredict);
+}
+
+function refreshGroqUi() {
+  const setupBox = document.getElementById("groq-setup-box");
+  const connBox = document.getElementById("groq-connected-box");
+  const toneHint = document.getElementById("tone-hint");
+  const lmHint = document.getElementById("lm-hint");
+  const lmTag = document.getElementById("lm-engine-tag");
+
+  if (GROQ_KEY) {
+    setupBox.classList.add("hidden");
+    connBox.classList.remove("hidden");
+    toneHint.textContent = "يتم التحليل بواسطة Groq API (Llama 3.3 70B)";
+    lmHint.textContent = "يتم الإكمال بواسطة Groq API (Llama 3.3 70B)";
+    lmTag.textContent = "Groq Llama 3.3";
+  } else {
+    setupBox.classList.remove("hidden");
+    connBox.classList.add("hidden");
+    toneHint.textContent = "أضف مفتاح Groq بالأعلى لتحليل أي نص بالذكاء الاصطناعي (شغال حالياً بنموذج المنهج)";
+    lmHint.textContent = "أضف مفتاح Groq بالأعلى لتكملة أي جملة حرة (شغال حالياً بنموذج المنهج)";
+    lmTag.textContent = "LSTM Fallback";
+  }
 }
 
 // ============================================================================
-// LANGUAGE & TEXT HELPERS
+// GROQ API CLIENT
+// ============================================================================
+async function callGroq(messages, temperature = 0.2, maxTokens = 200) {
+  let lastError = null;
+  for (const model of GROQ_MODELS) {
+    const res = await fetch(GROQ_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${GROQ_KEY}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages,
+        temperature,
+        max_tokens: maxTokens,
+        response_format: { type: "json_object" },
+      }),
+    });
+
+    if (res.ok) {
+      const json = await res.json();
+      const content = json?.choices?.[0]?.message?.content || "{}";
+      return JSON.parse(content);
+    }
+    const errText = await res.text();
+    if (res.status === 401) throw new Error("مفتاح Groq غير صحيح (401). تأكد من المفتاح.");
+    if (res.status === 429 || res.status === 404) {
+      lastError = new Error(`Groq (${res.status}): ${errText}`);
+      continue;
+    }
+    throw new Error(`Groq API Error (${res.status}): ${errText}`);
+  }
+  throw lastError || new Error("تعذر الاتصال بـ Groq API.");
+}
+
+async function classifyWithGroq(text, lang) {
+  const isAr = lang === "ar";
+  const sysPrompt =
+    "You are an expert bilingual (Arabic + English) speech tone classifier. " +
+    "Analyze the user's text and classify it into EXACTLY ONE primary label from: " +
+    "sad, humor, shouting, threat, formal, informal, normal. " +
+    "Return valid JSON ONLY with keys: " +
+    '"label" (one of the 7 labels), ' +
+    '"confidence" (number 50-99), ' +
+    `"reason" (one short clear sentence in ${isAr ? "Egyptian Arabic" : "English"} explaining why this text expresses that tone), ` +
+    '"scores" (object mapping all 7 labels: sad, humor, shouting, threat, formal, informal, normal to percentages summing to 100).';
+
+  const res = await callGroq(
+    [
+      { role: "system", content: sysPrompt },
+      { role: "user", content: text },
+    ],
+    0.15,
+    220
+  );
+
+  const valid = new Set(BUNDLE.tone_classes);
+  const label = valid.has(res.label) ? res.label : "normal";
+  const rawScores = res.scores || {};
+  const probs = {};
+  let sum = 0;
+  BUNDLE.tone_classes.forEach((c) => {
+    const v = Math.max(0, Number(rawScores[c] ?? (c === label ? res.confidence || 85 : 2)));
+    probs[c] = v;
+    sum += v;
+  });
+  BUNDLE.tone_classes.forEach((c) => {
+    probs[c] = Number((probs[c] / (sum || 1)).toFixed(4));
+  });
+
+  return {
+    language: lang,
+    prediction: {
+      label,
+      confidence: Number((probs[label] * 100).toFixed(1)),
+      probabilities: probs,
+    },
+    reason: res.reason || "",
+  };
+}
+
+async function completeWithGroq(prompt, lang) {
+  const isAr = lang === "ar";
+  const sysPrompt =
+    "You are a natural bilingual sentence completion and next-word prediction engine. " +
+    "Given a partial sentence from the user, continue it naturally in the EXACT same language and dialect (Egyptian/MSA Arabic or English). " +
+    "Return valid JSON ONLY with keys: " +
+    '"continuation" (only the remaining words to finish the sentence naturally, 5 to 14 words, WITHOUT repeating the user\'s input text), ' +
+    '"next_words" (array of 5 objects [{"word": "<single word>", "prob": <int 1-99>}] representing the top 5 most likely single next words right after the user\'s text, summing roughly to 100).';
+
+  const res = await callGroq(
+    [
+      { role: "system", content: sysPrompt },
+      { role: "user", content: `Complete this partial sentence: "${prompt}"` },
+    ],
+    0.65,
+    200
+  );
+
+  let cont = String(res.continuation || "").replace(/^["'«»\s]+|["'«»\s]+$/g, "").trim();
+  if (cont.toLowerCase().startsWith(prompt.trim().toLowerCase())) {
+    cont = cont.slice(prompt.trim().length).trim();
+  }
+
+  let nextWords = Array.isArray(res.next_words) ? res.next_words : [];
+  nextWords = nextWords
+    .map((x) => ({
+      word: String(x?.word || "").trim().split(/\s+/)[0] || "",
+      prob: Math.max(1, Math.min(99, Math.round(Number(x?.prob || 15)))),
+    }))
+    .filter((x) => x.word.length > 0)
+    .slice(0, 5);
+
+  if (nextWords.length === 0 && cont) {
+    const firstW = cont.split(/\s+/)[0];
+    if (firstW) nextWords.push({ word: firstW, prob: 45 });
+  }
+
+  return {
+    language: lang,
+    prompt: prompt.trim(),
+    continuation: cont,
+    predictions: nextWords,
+  };
+}
+
+// ============================================================================
+// LOCAL COURSE MODEL FALLBACK (7 Classes + Regex + LSTM)
 // ============================================================================
 function detectLanguage(text) {
   if (LANG_MODE === "en" || LANG_MODE === "ar") return LANG_MODE;
@@ -215,12 +285,7 @@ function extractRegexFeatures(text) {
   const punctCount = (raw.match(/[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~؟،؛]/g) || []).length;
 
   return [
-    uppercaseRatio,
-    Math.min(allCapsWords, 6) / 6.0,
-    exclCount,
-    repExcl,
-    qExcl,
-    elongCount,
+    uppercaseRatio, Math.min(allCapsWords, 6) / 6.0, exclCount, repExcl, qExcl, elongCount,
     Math.min((cleanAr.match(reLaugh) || []).length, 3) / 3.0,
     Math.min((cleanAr.match(reFormal) || []).length, 3) / 3.0,
     Math.min((cleanAr.match(reInformal) || []).length, 3) / 3.0,
@@ -233,14 +298,10 @@ function extractRegexFeatures(text) {
   ];
 }
 
-// ============================================================================
-// TONE CLASSIFIER
-// ============================================================================
 function classifyLocal(text, lang) {
   const clf = BUNDLE.classifiers[lang];
   const classes = clf.classes;
   const scores = [...clf.intercept];
-  const contribs = [];
 
   const normWordText = lang === "ar" ? normalizeArabic(text, true, true, true) : text.toLowerCase();
   const wToks = normWordText.match(/[\u0600-\u06FFa-zA-Z0-9_]+|[!؟?]+/g) || [];
@@ -284,13 +345,11 @@ function classifyLocal(text, lang) {
     const nv = v / wNorm;
     const weights = clf.word_tfidf[g].w;
     for (let c = 0; c < classes.length; c++) scores[c] += nv * weights[c];
-    contribs.push({ feature: g, nv, weights });
   });
   Object.entries(cVec).forEach(([g, v]) => {
     const nv = v / cNorm;
     const weights = clf.char_tfidf[g].w;
     for (let c = 0; c < classes.length; c++) scores[c] += nv * weights[c];
-    contribs.push({ feature: `char:"${g}"`, nv, weights });
   });
 
   const rxRaw = extractRegexFeatures(text);
@@ -311,16 +370,10 @@ function classifyLocal(text, lang) {
   const probMap = {};
   classes.forEach((cls, idx) => { probMap[cls] = Number(probs[idx].toFixed(4)); });
 
-  const topFeatures = contribs
-    .map((item) => ({ feature: item.feature, contribution: Number((item.nv * item.weights[bestIdx]).toFixed(3)) }))
-    .filter((x) => x.contribution > 0.01)
-    .sort((a, b) => b.contribution - a.contribution)
-    .slice(0, 6);
-
   return {
     language: lang,
     prediction: { label: bestLabel, confidence: Number((probs[bestIdx] * 100).toFixed(2)), probabilities: probMap },
-    explanation: { top_contributing_features: topFeatures },
+    reason: "",
   };
 }
 
@@ -341,50 +394,60 @@ function quickPosLocal(text, lang) {
   });
 }
 
+function predictLocal(prompt, lang) {
+  const clean = lang === "ar" ? normalizeArabic(prompt, true, false, true) : prompt.toLowerCase();
+  const toks = clean.match(lang === "ar" ? /[\u0600-\u06FF0-9]+/g : /[a-z0-9']+/g) || [];
+  const tbl = BUNDLE.language_models[lang].lstm;
+  const lookup = (seq) => {
+    for (let len = Math.min(seq.length, 4); len >= 1; len--) {
+      const k = seq.slice(-len).join(" ");
+      if (tbl.contexts[k]) return tbl.contexts[k];
+    }
+    return tbl.fallback;
+  };
+  const preds = lookup(toks).slice(0, 5).map((x) => ({ word: x.w, prob: x.p }));
+  const added = [];
+  const seq = [...toks];
+  for (let i = 0; i < 6; i++) {
+    const cands = lookup(seq);
+    const pick = cands.find((c) => c.w !== seq[seq.length - 1]) || cands[0];
+    if (pick) {
+      seq.push(pick.w);
+      added.push(pick.w);
+    }
+  }
+  return { language: lang, prompt: prompt.trim(), continuation: added.join(" "), predictions: preds };
+}
+
+// ============================================================================
+// RUNNERS (UI HANDLERS)
+// ============================================================================
 async function runClassify() {
   const inputEl = document.getElementById("tone-input");
   const btn = document.getElementById("btn-classify");
+  const reasonEl = document.getElementById("groq-reason");
   const text = inputEl.value.trim();
   if (!text || !BUNDLE) return;
 
   const lg = detectLanguage(text);
+  inputEl.dir = lg === "ar" ? "rtl" : "ltr";
+  document.getElementById("tone-lang-tag").textContent = lg === "ar" ? "العربية" : "English";
+
   let data = null;
-  let posTokens = [];
+  let posTokens = quickPosLocal(text, lg);
 
-  if (AI_ACTIVE && AI_READY) {
+  if (GROQ_KEY) {
     btn.disabled = true;
-    btn.textContent = "⏳ جاري التحليل بـ Qwen2.5...";
+    btn.textContent = "⏳ بيسأل Groq...";
     try {
-      const mlBase = classifyLocal(text, lg);
-      const aiRes = await askWorker({ type: "classify", text, lang: lg });
-      const aiLabel = aiRes.label || mlBase.prediction.label;
-
-      // Blend Qwen2.5 semantic decision cleanly with ML secondary distribution
-      const blended = {};
-      const restWeight = 0.16;
-      const others = BUNDLE.tone_classes.filter((c) => c !== aiLabel);
-      const otherSum = others.reduce((acc, c) => acc + (mlBase.prediction.probabilities[c] || 0.01), 0) || 1;
-      blended[aiLabel] = 0.84;
-      others.forEach((c) => {
-        blended[c] = Number((((mlBase.prediction.probabilities[c] || 0.01) / otherSum) * restWeight).toFixed(4));
-      });
-      data = {
-        language: lg,
-        prediction: { label: aiLabel, confidence: 84.0, probabilities: blended },
-        explanation: {
-          top_contributing_features: [
-            { feature: "Qwen2.5 Semantic AI", contribution: "0.840" },
-            ...mlBase.explanation.top_contributing_features.slice(0, 4),
-          ],
-        },
-      };
-      posTokens = quickPosLocal(text, lg);
-    } catch (e) {
+      data = await classifyWithGroq(text, lg);
+    } catch (err) {
+      reasonEl.textContent = `⚠️ ${err.message}`;
+      reasonEl.classList.remove("hidden");
       data = classifyLocal(text, lg);
-      posTokens = quickPosLocal(text, lg);
     } finally {
       btn.disabled = false;
-      btn.textContent = "تحليل / Analyze";
+      btn.textContent = "تحليل الجملة / Analyze";
     }
   } else if (API_ONLINE) {
     const [clfRes, anRes] = await Promise.all([
@@ -401,25 +464,26 @@ async function runClassify() {
     ]);
     data = await clfRes.json();
     const anData = await anRes.json();
-    posTokens = anData.linguistics.tokens || [];
+    posTokens = anData.linguistics.tokens || posTokens;
   } else {
     data = classifyLocal(text, lg);
-    posTokens = quickPosLocal(text, lg);
   }
-
-  const lang = data.language;
-  inputEl.dir = lang === "ar" ? "rtl" : "ltr";
-  document.getElementById("tone-lang-tag").textContent = lang === "ar" ? "العربية" : "English";
 
   const pred = data.prediction;
   const meta = BUNDLE.class_metadata[pred.label];
-  const card = document.getElementById("tone-result-card");
-  card.style.borderTopColor = meta.color;
-
+  document.getElementById("tone-result-card").style.borderTopColor = meta.color;
   document.getElementById("res-emoji").textContent = meta.emoji;
   document.getElementById("res-ar").textContent = meta.ar;
   document.getElementById("res-en").textContent = meta.en;
   document.getElementById("res-conf").textContent = `${pred.confidence.toFixed(1)}%`;
+
+  if (data.reason) {
+    reasonEl.textContent = `💬 رأي Groq: ${data.reason}`;
+    reasonEl.dir = lg === "ar" ? "rtl" : "ltr";
+    reasonEl.classList.remove("hidden");
+  } else if (!reasonEl.textContent.startsWith("⚠️")) {
+    reasonEl.classList.add("hidden");
+  }
 
   const barsEl = document.getElementById("prob-bars");
   barsEl.innerHTML = "";
@@ -431,76 +495,22 @@ async function runClassify() {
     const row = document.createElement("div");
     row.className = "bar-row";
     row.innerHTML = `
-      <span class="bar-label">${m.emoji} ${lang === "ar" ? m.ar : m.en}</span>
+      <span class="bar-label">${m.emoji} ${lg === "ar" ? m.ar : m.en}</span>
       <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%; background:${m.color};"></div></div>
       <span class="bar-pct">${pct.toFixed(1)}%</span>
     `;
     barsEl.appendChild(row);
   });
 
-  const expEl = document.getElementById("explain-pills");
-  expEl.innerHTML = "";
-  const feats = data.explanation.top_contributing_features || [];
-  if (feats.length === 0) {
-    expEl.innerHTML = '<span class="pill">تحليل عام متوازن</span>';
-  } else {
-    feats.forEach((f) => {
-      const s = document.createElement("span");
-      s.className = "pill";
-      s.textContent = `${f.feature} (+${f.contribution})`;
-      expEl.appendChild(s);
-    });
-  }
-
   const posEl = document.getElementById("pos-pills");
   posEl.innerHTML = "";
-  posEl.dir = lang === "ar" ? "rtl" : "ltr";
+  posEl.dir = lg === "ar" ? "rtl" : "ltr";
   posTokens.slice(0, 14).forEach((t) => {
     const s = document.createElement("span");
     s.className = "pill";
     s.innerHTML = `<b>${escapeHtml(t.text)}</b> (${t.pos})`;
     posEl.appendChild(s);
   });
-}
-
-// ============================================================================
-// NEXT-WORD PREDICTOR
-// ============================================================================
-function lookupLstmLocal(tokens, lang) {
-  const tbl = BUNDLE.language_models[lang].lstm;
-  for (let len = Math.min(tokens.length, 4); len >= 1; len--) {
-    const key = tokens.slice(-len).join(" ");
-    if (tbl.contexts[key]) return tbl.contexts[key];
-  }
-  return tbl.fallback;
-}
-
-function lookupNgramLocal(tokens, lang) {
-  const ng = BUNDLE.language_models[lang].ngram;
-  if (tokens.length >= 2) {
-    const triKey = `${tokens[tokens.length - 2]} ${tokens[tokens.length - 1]}`;
-    if (ng.trigrams[triKey]) return ng.trigrams[triKey];
-  }
-  if (tokens.length >= 1) {
-    const biKey = tokens[tokens.length - 1];
-    if (ng.bigrams[biKey]) return ng.bigrams[biKey];
-  }
-  return ng.unigrams.slice(0, 6);
-}
-
-function predictLocal(prompt, lang) {
-  const clean = lang === "ar" ? normalizeArabic(prompt, true, false, true) : prompt.toLowerCase();
-  const toks = clean.match(lang === "ar" ? /[\u0600-\u06FF0-9]+/g : /[a-z0-9']+/g) || [];
-  const fn = LM_ENGINE === "lstm" ? lookupLstmLocal : lookupNgramLocal;
-  const preds = fn(toks, lang).slice(0, 5).map((x) => ({ word: x.w, prob: x.p }));
-
-  const seq = [...toks];
-  for (let i = 0; i < 6; i++) {
-    const cands = fn(seq, lang);
-    const pick = cands.find((c) => c.w !== seq[seq.length - 1]) || cands[0];
-    if (pick) seq.push(pick.w);
-  }
-  return { language: lang, predictions: preds, completion: seq.join(" ") };
 }
 
 async function runPredict() {
@@ -510,23 +520,19 @@ async function runPredict() {
   if (!prompt || !BUNDLE) return;
 
   const lg = detectLanguage(prompt);
-  let out;
+  inp.dir = lg === "ar" ? "rtl" : "ltr";
 
-  if (AI_ACTIVE && AI_READY) {
+  let out;
+  if (GROQ_KEY) {
     btn.disabled = true;
-    btn.textContent = "⏳ جاري التوقع بـ Qwen2.5...";
+    btn.textContent = "⏳ بيكمل من Groq...";
     try {
-      const aiRes = await askWorker({ type: "complete", prompt, lang: lg });
-      out = {
-        language: lg,
-        predictions: aiRes.nextWords && aiRes.nextWords.length ? aiRes.nextWords : predictLocal(prompt, lg).predictions,
-        completion: aiRes.completion || prompt,
-      };
-    } catch (_) {
-      out = predictLocal(prompt, lg);
+      out = await completeWithGroq(prompt, lg);
+    } catch (err) {
+      out = { language: lg, prompt, continuation: `(⚠️ ${err.message})`, predictions: [] };
     } finally {
       btn.disabled = false;
-      btn.textContent = "توقع وإكمال / Predict";
+      btn.textContent = "كمّل الجملة / Complete";
     }
   } else if (API_ONLINE) {
     const res = await fetch("/api/predict-next", {
@@ -535,19 +541,22 @@ async function runPredict() {
       body: JSON.stringify({ prompt, lang_mode: LANG_MODE, num_words: 6, temperature: 0.8 }),
     });
     const d = await res.json();
-    const chosen = d[LM_ENGINE];
-    out = { language: d.language, predictions: chosen.predictions, completion: chosen.completion };
+    const full = d.lstm.completion || prompt;
+    const cont = full.toLowerCase().startsWith(prompt.toLowerCase()) ? full.slice(prompt.length).trim() : full;
+    out = { language: d.language, prompt, continuation: cont, predictions: d.lstm.predictions };
   } else {
     out = predictLocal(prompt, lg);
   }
 
   const isAr = out.language === "ar";
-  inp.dir = isAr ? "rtl" : "ltr";
+  const compEl = document.getElementById("lm-completion");
+  compEl.dir = isAr ? "rtl" : "ltr";
+  compEl.innerHTML = `${escapeHtml(out.prompt)} <span class="cont-highlight">${escapeHtml(out.continuation)}</span>`;
 
   const pillsBox = document.getElementById("next-word-pills");
   pillsBox.innerHTML = "";
   pillsBox.dir = isAr ? "rtl" : "ltr";
-  out.predictions.forEach((p) => {
+  (out.predictions || []).forEach((p) => {
     const b = document.createElement("button");
     b.className = "word-btn";
     b.innerHTML = `${escapeHtml(p.word)} <small>${p.prob}%</small>`;
@@ -557,10 +566,6 @@ async function runPredict() {
     };
     pillsBox.appendChild(b);
   });
-
-  const compEl = document.getElementById("lm-completion");
-  compEl.textContent = out.completion;
-  compEl.dir = isAr ? "rtl" : "ltr";
 }
 
 function escapeHtml(str) {

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LinguaSense — تحليل الكلام وتوقع الكلمات</title>
+  <title>LinguaSense — تحليل الكلام وتكملة الجمل بـ Groq</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -16,7 +16,7 @@
         <span class="logo">🧠</span>
         <div>
           <div class="brand-name">LinguaSense</div>
-          <div class="brand-sub">تصنيف نبرة الكلام وتوقع الكلمات (عربي + إنجليزي)</div>
+          <div class="brand-sub">تصنيف نوع الكلام وتكملة الجمل (عربي + إنجليزي)</div>
         </div>
       </div>
 
@@ -29,23 +29,27 @@
   </header>
 
   <main class="container main">
-    <!-- Clean AI Engine Bar -->
-    <div class="ai-bar">
-      <div class="ai-status" id="ai-status-text">⚡ الوضع السريع: نموذج المنهج المدرب (7 فئات)</div>
-      <button id="btn-enable-ai" class="btn-ai">✨ تفعيل الذكاء الكامل (أي نص — Qwen2.5 AI)</button>
-    </div>
-    <div id="ai-progress-wrap" class="ai-progress-wrap hidden">
-      <div class="ai-progress-head">
-        <span id="ai-progress-label">جاري تحميل نموذج Qwen2.5 في المتصفح (مرة واحدة فقط)...</span>
-        <strong id="ai-progress-pct">0%</strong>
+    <!-- Clean Groq API Connection Bar -->
+    <div class="groq-card" id="groq-setup-box">
+      <div class="groq-head">
+        <span>⚡ ربط الذكاء الاصطناعي عبر <b>Groq API</b> (يحفظ المفتاح في متصفحك فقط)</span>
+        <a href="https://console.groq.com/keys" target="_blank" rel="noopener">احصل على مفتاح مجاني ↗</a>
       </div>
-      <div class="bar-track"><div id="ai-progress-fill" class="bar-fill" style="width:0%; background:#4f46e5;"></div></div>
+      <div class="groq-row">
+        <input id="groq-key-input" type="password" class="text-input groq-input" placeholder="الصق مفتاح Groq API هنا (gsk_...)" />
+        <button id="btn-save-groq" class="btn-primary">حفظ وتفعيل Groq</button>
+      </div>
+    </div>
+
+    <div class="groq-connected hidden" id="groq-connected-box">
+      <span>🟢 متصل بـ <b>Groq AI (Llama 3.3 70B)</b> — يفهم ويصنف ويكمل أي جملة</span>
+      <button id="btn-clear-groq" class="btn-ghost">تغيير / مسح المفتاح</button>
     </div>
 
     <!-- 2 Focused Tabs -->
     <nav class="tabs" role="tablist">
       <button class="tab-btn active" data-tab="tab-tone">🎭 تصنيف نوع الكلام</button>
-      <button class="tab-btn" data-tab="tab-lm">🔮 توقع الكلمة القادمة</button>
+      <button class="tab-btn" data-tab="tab-lm">🔮 تكملة الجملة وتوقع الكلمة</button>
     </nav>
 
     <!-- TAB 1: TONE CLASSIFIER -->
@@ -63,13 +67,14 @@
           <button class="chip" data-text="هههههه الكود اشتغل من اول مرة وانا دلوقتي شاكك ان فيه مصيبة 😂">😂 مضحك</button>
           <button class="chip" data-text="كفاية بقى!! انتو ازاي مسحتوا المشروع كله قبل التسليم بساعتين!!">😡 زعيق</button>
           <button class="chip" data-text="خلي بالك من نفسك لو قربت من المكان ده تاني هتندم طول عمرك.">⚠️ تهديد</button>
-          <button class="chip" data-text="I feel so sad and lonely after losing my best friend.">😢 Sad</button>
-          <button class="chip" data-text="Dear Professor, please find attached our finalized research report for your review.">🎩 Formal</button>
-          <button class="chip" data-text="Hey bro, wanna grab some coffee after class and chill for a bit?">💬 Informal</button>
+          <button class="chip" data-text="Dear Professor, please find attached our finalized research report for your review.">🎩 رسمي</button>
+          <button class="chip" data-text="ازيك يا صاحبي عامل ايه؟ تيجي نشرب قهوة بعد السكشن؟">💬 عامي</button>
+          <button class="chip" data-text="تقع مدينة الإسكندرية على ساحل البحر الأبيض المتوسط في شمال مصر.">📄 عادي</button>
         </div>
 
-        <div class="actions">
-          <button id="btn-classify" class="btn-primary">تحليل / Analyze</button>
+        <div class="actions-between">
+          <span id="tone-hint" class="hint-text"></span>
+          <button id="btn-classify" class="btn-primary">تحليل الجملة / Analyze</button>
         </div>
       </div>
 
@@ -84,57 +89,50 @@
           <div class="result-conf" id="res-conf">0%</div>
         </div>
 
+        <div id="groq-reason" class="reason-box hidden"></div>
+
         <div class="bars-list" id="prob-bars"></div>
 
         <details class="details-box">
-          <summary>تفاصيل إضافية (الكلمات المؤثرة و POS)</summary>
+          <summary>تفاصيل إضافية (أقسام الكلام POS)</summary>
           <div class="details-body">
-            <div class="detail-section">
-              <div class="detail-title">أهم الإشارات والكلمات المؤثرة:</div>
-              <div class="pills" id="explain-pills"></div>
-            </div>
-            <div class="detail-section">
-              <div class="detail-title">أقسام الكلام (POS Tagging):</div>
-              <div class="pills" id="pos-pills"></div>
-            </div>
+            <div class="pills" id="pos-pills"></div>
           </div>
         </details>
       </div>
     </section>
 
-    <!-- TAB 2: NEXT-WORD PREDICTOR -->
+    <!-- TAB 2: SENTENCE COMPLETION -->
     <section id="tab-lm" class="tab-panel">
       <div class="card">
         <div class="row-between">
-          <label class="label" for="lm-input">اكتب بداية أي جملة وهو هيكملها ويتوقع الكلمة الجاية</label>
-          <div class="lm-toggle" id="lm-toggle-group">
-            <button class="mini-btn active" data-lm="lstm">LSTM</button>
-            <button class="mini-btn" data-lm="ngram">N-gram</button>
-          </div>
+          <label class="label" for="lm-input">اكتب بداية أي جملة و Groq هيكملها لك</label>
+          <span id="lm-engine-tag" class="tag">Groq / LSTM</span>
         </div>
 
         <input id="lm-input" type="text" class="text-input" value="النهاردة الجو جميل وأنا نفسي" placeholder="ابدأ كتابة أي جملة..." />
 
         <div class="demos" id="lm-demos">
           <button class="chip" data-prompt="النهاردة الجو جميل وأنا نفسي">النهاردة الجو جميل وأنا نفسي</button>
-          <button class="chip" data-prompt="معالجة اللغات الطبيعية هي">معالجة اللغات الطبيعية هي</button>
+          <button class="chip" data-prompt="لو حد سألني عن مستقبلي هقوله">لو حد سألني عن مستقبلي هقوله</button>
           <button class="chip" data-prompt="Yesterday I went to the">Yesterday I went to the</button>
           <button class="chip" data-prompt="Natural language processing is">Natural language processing is</button>
         </div>
 
-        <div class="actions">
-          <button id="btn-predict" class="btn-primary">توقع وإكمال / Predict</button>
+        <div class="actions-between">
+          <span id="lm-hint" class="hint-text"></span>
+          <button id="btn-predict" class="btn-primary">كمّل الجملة / Complete</button>
         </div>
       </div>
 
       <div class="card">
-        <div class="section-title">أقرب 5 كلمات متوقعة (اضغط على أي كلمة لإضافتها للجملة):</div>
-        <div class="word-pills" id="next-word-pills"></div>
-
         <div class="completion-box">
-          <div class="completion-label">إكمال الجملة تلقائياً (Autocomplete):</div>
+          <div class="completion-label">الجملة كاملة (النص بتاعك + التكملة):</div>
           <div class="completion-text" id="lm-completion"></div>
         </div>
+
+        <div class="section-title" style="margin-top:1rem;">أقرب 5 كلمات متوقعة (اضغط على أي كلمة لإضافتها):</div>
+        <div class="word-pills" id="next-word-pills"></div>
       </div>
     </section>
   </main>

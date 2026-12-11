@@ -106,10 +106,13 @@ def check_static_pages_server():
     )
     try:
         time.sleep(1.5)
-        for path in ["/", "/styles.css", "/app.js", "/ai_worker.js", "/model_bundle.json", "/plots/confusion_matrix_en.png"]:
+        for path in ["/", "/styles.css", "/app.js", "/model_bundle.json", "/plots/confusion_matrix_en.png"]:
             req = urllib.request.Request(f"http://127.0.0.1:8001{path}")
             with urllib.request.urlopen(req, timeout=5) as resp:
                 assert resp.status == 200, f"Static {path} returned {resp.status}"
+                if path == "/":
+                    html = resp.read().decode("utf-8")
+                    assert "groq-key-input" in html, "Expected Groq UI in index.html"
         print("[PASS] Static GitHub Pages simulation (HTTP 200 for all assets)")
     finally:
         proc.terminate()

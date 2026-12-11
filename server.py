@@ -1,10 +1,12 @@
 """Live Python + PyTorch + spaCy Backend Server for LinguaSense Website."""
 
 import json
+import os
 import sys
 from pathlib import Path
 
 import joblib
+import requests as http_requests
 import uvicorn
 from starlette.applications import Starlette
 from starlette.middleware.cors import CORSMiddleware
@@ -153,6 +155,27 @@ async def api_metrics(request):
     return JSONResponse(_get_resources()["metrics"])
 
 
+async def api_groq_proxy(request):
+    body = await request.json()
+    api_key = str(body.get("api_key") or os.environ.get("GROQ_API_KEY") or "").strip()
+    if not api_key:
+        return JSONResponse({"error": "No GROQ_API_KEY provided"}, status_code=400)
+    payload = {
+        "model": body.get("model", "llama-3.3-70b-versatile"),
+        "messages": body.get("messages", []),
+        "temperature": body.get("temperature", 0.2),
+        "max_tokens": body.get("max_tokens", 200),
+        "response_format": {"type": "json_object"},
+    }
+    r = http_requests.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        json=payload,
+        timeout=20,
+    )
+    return JSONResponse(r.json(), status_code=r.status_code)
+
+
 routes = [
     Route("/api/health", health, methods=["GET"]),
     Route("/api/classify", api_classify, methods=["POST"]),
@@ -160,6 +183,7 @@ routes = [
     Route("/api/analyze", api_analyze, methods=["POST"]),
     Route("/api/batch", api_batch, methods=["POST"]),
     Route("/api/metrics", api_metrics, methods=["GET"]),
+    Route("/api/groq-proxy", api_groq_proxy, methods=["POST"]),
     Mount("/", app=StaticFiles(directory=str(ROOT / "docs"), html=True), name="static"),
 ]
 
