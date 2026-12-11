@@ -13,7 +13,7 @@ const OPENROUTER_MODELS = [
   "openrouter/free",
 ];
 
-const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"];
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.8-flash"];
 const AI_CLASSES = ["happy", "sad", "humor", "shouting", "threat", "formal", "informal", "normal"];
 const UI_CLASS_META = {
   happy: { en: "Happy / Joyful", ar: "سعيد / فرحان", emoji: "😊", color: "#16a34a" },
@@ -167,10 +167,10 @@ function parseJsonSafe(rawText) {
   return JSON.parse(clean);
 }
 
-async function discoverGeminiModel(apiKey) {
+async function discoverGeminiModels(apiKey) {
   const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
   const res = await fetch(url);
-  if (!res.ok) return null;
+  if (!res.ok) return [];
   const data = await res.json();
   const models = (data.models || []).filter(
     (m) =>
@@ -179,9 +179,8 @@ async function discoverGeminiModel(apiKey) {
       !/embed|imagen|veo|tts|audio|robotics/i.test(m.name || "")
   );
   const flash = models.filter((m) => /flash/i.test(m.name || "")).sort((a, b) => b.name.localeCompare(a.name));
-  const chosen = (flash[0] || models[0])?.name?.replace(/^models\//, "") || null;
-  if (chosen) CACHED_GEMINI_MODEL = chosen;
-  return chosen;
+  const others = models.filter((m) => !/flash/i.test(m.name || "")).sort((a, b) => b.name.localeCompare(a.name));
+  return [...flash, ...others].map((m) => (m.name || "").replace(/^models\//, "")).filter(Boolean);
 }
 
 async function _invokeGeminiModel(model, systemPrompt, userPrompt, temperature, maxTokens) {
@@ -218,22 +217,30 @@ async function callGemini(systemPrompt, userPrompt, temperature = 0.2, maxTokens
     if (res.status === 400 || res.status === 403) {
       throw new Error(`مفتاح Gemini غير صحيح أو مرفوض (${res.status}). تأكد من المفتاح.`);
     }
-    if (res.status === 404 || res.status === 429) {
+    if ([404, 429, 500, 502, 503, 504].includes(res.status)) {
+      if (CACHED_GEMINI_MODEL === model) CACHED_GEMINI_MODEL = null;
       lastError = new Error(`Gemini (${res.status}): ${errText}`);
       continue;
     }
     throw new Error(`Gemini API Error (${res.status}): ${errText}`);
   }
 
-  // Fallback: dynamically discover available Gemini model for this API key
-  const discovered = await discoverGeminiModel(API_KEY);
-  if (discovered && !candidates.includes(discovered)) {
-    const res = await _invokeGeminiModel(discovered, systemPrompt, userPrompt, temperature, maxTokens);
+  // Fallback: dynamically discover all available Gemini models for this API key and try until one succeeds
+  const discovered = await discoverGeminiModels(API_KEY);
+  for (const model of discovered) {
+    if (candidates.includes(model)) continue;
+    const res = await _invokeGeminiModel(model, systemPrompt, userPrompt, temperature, maxTokens);
     if (res.ok) {
+      CACHED_GEMINI_MODEL = model;
       refreshAiUi();
       const json = await res.json();
       const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
       return parseJsonSafe(text);
+    }
+    if ([404, 429, 500, 502, 503, 504].includes(res.status)) {
+      const errText = await res.text();
+      lastError = new Error(`Gemini (${res.status}): ${errText}`);
+      continue;
     }
   }
   throw lastError || new Error("تعذر الاتصال بـ Gemini API.");
