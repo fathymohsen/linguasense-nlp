@@ -1,9 +1,16 @@
-/* LinguaSense Clean & Simple Dual-Mode App */
+/* LinguaSense Dual-Mode App: Course 7-Class Model + Browser Open-Domain Qwen2.5 AI */
 
 let API_ONLINE = false;
 let BUNDLE = null;
 let LANG_MODE = "auto";
 let LM_ENGINE = "lstm";
+
+// Qwen2.5 Open-Domain AI Worker state
+let AI_WORKER = null;
+let AI_READY = false;
+let AI_ACTIVE = false;
+let AI_REQ_ID = 0;
+const AI_PENDING = new Map();
 
 async function init() {
   bindEvents();
@@ -74,6 +81,94 @@ function bindEvents() {
 
   document.getElementById("btn-classify").addEventListener("click", runClassify);
   document.getElementById("btn-predict").addEventListener("click", runPredict);
+  document.getElementById("btn-enable-ai").addEventListener("click", toggleOrLoadAi);
+}
+
+// ============================================================================
+// OPEN-DOMAIN QWEN2.5 WEB WORKER CONTROL
+// ============================================================================
+function toggleOrLoadAi() {
+  const btn = document.getElementById("btn-enable-ai");
+  const statusEl = document.getElementById("ai-status-text");
+  const progWrap = document.getElementById("ai-progress-wrap");
+
+  if (AI_READY) {
+    AI_ACTIVE = !AI_ACTIVE;
+    updateAiUiState();
+    runClassify();
+    runPredict();
+    return;
+  }
+
+  if (AI_WORKER) return; // already loading
+
+  btn.disabled = true;
+  btn.textContent = "⏳ جاري التحضير...";
+  progWrap.classList.remove("hidden");
+
+  AI_WORKER = new Worker("./ai_worker.js", { type: "module" });
+  AI_WORKER.onmessage = (event) => {
+    const msg = event.data || {};
+    if (msg.type === "progress") {
+      const pct = Math.min(100, Math.max(0, msg.progress || 0));
+      document.getElementById("ai-progress-pct").textContent = `${pct}%`;
+      document.getElementById("ai-progress-fill").style.width = `${pct}%`;
+    } else if (msg.type === "ready") {
+      AI_READY = true;
+      AI_ACTIVE = true;
+      progWrap.classList.add("hidden");
+      btn.disabled = false;
+      updateAiUiState();
+      runClassify();
+      runPredict();
+    } else if (msg.type === "classify_result" || msg.type === "complete_result") {
+      const resolver = AI_PENDING.get(msg.id);
+      if (resolver) {
+        AI_PENDING.delete(msg.id);
+        resolver.resolve(msg);
+      }
+    } else if (msg.type === "error") {
+      if (msg.id && AI_PENDING.has(msg.id)) {
+        const resolver = AI_PENDING.get(msg.id);
+        AI_PENDING.delete(msg.id);
+        resolver.reject(new Error(msg.message));
+      } else {
+        progWrap.classList.add("hidden");
+        btn.disabled = false;
+        btn.textContent = "✨ إعادة محاولة تفعيل Qwen2.5 AI";
+        statusEl.textContent = `⚠️ تعذر تحميل النموذج: ${msg.message}`;
+        AI_WORKER = null;
+      }
+    }
+  };
+
+  AI_WORKER.postMessage({ type: "load" });
+}
+
+function updateAiUiState() {
+  const btn = document.getElementById("btn-enable-ai");
+  const statusEl = document.getElementById("ai-status-text");
+  const lmGroup = document.getElementById("lm-toggle-group");
+
+  if (AI_ACTIVE) {
+    statusEl.textContent = "🟢 الذكاء الكامل مفعّل (Qwen2.5 AI — يفهم ويكمل أي جملة)";
+    btn.textContent = "التبديل للوضع السريع";
+    btn.classList.add("active");
+    lmGroup.classList.add("hidden");
+  } else {
+    statusEl.textContent = "⚡ الوضع السريع: نموذج المنهج المدرب (7 فئات)";
+    btn.textContent = "✨ تفعيل Qwen2.5 AI (يفهم أي نص)";
+    btn.classList.remove("active");
+    lmGroup.classList.remove("hidden");
+  }
+}
+
+function askWorker(payload) {
+  return new Promise((resolve, reject) => {
+    const id = ++AI_REQ_ID;
+    AI_PENDING.set(id, { resolve, reject });
+    AI_WORKER.postMessage({ ...payload, id });
+  });
 }
 
 // ============================================================================
@@ -113,6 +208,7 @@ function extractRegexFeatures(text) {
   const reInformal = /(\b(bro|dude|man|hey|sup|wanna|gonna|kinda|sorta|ngl|tbh|btw|idk|omg|u|ur|ya|chill|vibe|hang out|no worries|what's up|gotta|ain't|bruh|mate|bestie|totally)\b|يا اسطى|يا صاحبي|يا معلم|يا عم|يا زميلي|ازيك|عامل ايه|فينك|خالص|اوي|قوي|كده|بص|عشان|علشان|جامد|متقلقش|تعالى|هنتقابل|طب|يعني|النهارده|يلا بينا|بجد)/giu;
   const reThreat = /(\b(kill|hurt|destroy|ruin|regret|watch your back|pay for|punch|beat|smash|break your|coming for you|dead meat|warn|consequences|else|suffer|crush you|hunt you down|end you)\b|هأذيك|هاذيك|هضربك|هتندم|هموتك|هقتلك|هدمرك|هنتقم|خلي بالك من نفسك|هتشوف|مش هسيبك|هكسر|هخرب|حسابك|تهديد|لو قربت|عواقب|هدفعك التمن|هزعلك|اخر تحذير|مستنيك برا)/giu;
   const reAnger = /(\b(shut up|idiot|stupid|furious|sick of|nonsense|enough|ridiculous|unacceptable|stop it|leave me alone|how dare|what is wrong)\b|كفايه|كفاية|زهقت|قرف|اخرس|مبتفهمش|غبي|حرام عليكم|استهبال|بطل|قلتلك مية مرة|اسكت|مقرف|تعبان|مستفز|فاشل|ايه الهبل)/giu;
+  const reSad = /(\b(sad|sadness|lonely|depressed|heartbroken|crying|tears|miss you|grief|hopeless|miserable|unhappy|pain|broken|devastated|passed away|exhausted|hurt inside|feel empty|lost someone|sobbing|sorrow|gloomy|down today)\b|حزين|حزينه|حزينة|حزن|زعلان|زعلانه|زعلانة|مخنوق|مخنوقه|مخنوقة|مكتئب|اكتئاب|بعيط|دموع|دموعي|وحيد|وحيده|وحيدة|وحده|وحدة|مكسور|قلبي وجعني|تعبان نفسيا|مقهور|خسرت|فقدت|مات|توفي|توفى|وحشني|مضايق|الدنيا سودا|هموم|يأس|وجع|ألم|الم|حسرة|حسره|تعبان اوي|مش قادر اكمل|[😭😢💔😞😔])/giu;
 
   const tokens = cleanAr.match(/[A-Za-z0-9']+|[\u0600-\u06FF]+/g) || [];
   const avgLen = tokens.length ? tokens.reduce((a, t) => a + t.length, 0) / tokens.length : 0;
@@ -130,6 +226,7 @@ function extractRegexFeatures(text) {
     Math.min((cleanAr.match(reInformal) || []).length, 3) / 3.0,
     Math.min((cleanAr.match(reThreat) || []).length, 3) / 3.0,
     Math.min((cleanAr.match(reAnger) || []).length, 3) / 3.0,
+    Math.min((cleanAr.match(reSad) || []).length, 3) / 3.0,
     Math.min(tokens.length, 30) / 30.0,
     Math.min(avgLen, 10) / 10.0,
     Math.min(punctCount / Math.max(raw.length, 1), 0.5) * 2.0,
@@ -246,13 +343,50 @@ function quickPosLocal(text, lang) {
 
 async function runClassify() {
   const inputEl = document.getElementById("tone-input");
+  const btn = document.getElementById("btn-classify");
   const text = inputEl.value.trim();
-  if (!text) return;
+  if (!text || !BUNDLE) return;
 
-  let data;
+  const lg = detectLanguage(text);
+  let data = null;
   let posTokens = [];
 
-  if (API_ONLINE) {
+  if (AI_ACTIVE && AI_READY) {
+    btn.disabled = true;
+    btn.textContent = "⏳ جاري التحليل بـ Qwen2.5...";
+    try {
+      const mlBase = classifyLocal(text, lg);
+      const aiRes = await askWorker({ type: "classify", text, lang: lg });
+      const aiLabel = aiRes.label || mlBase.prediction.label;
+
+      // Blend Qwen2.5 semantic decision cleanly with ML secondary distribution
+      const blended = {};
+      const restWeight = 0.16;
+      const others = BUNDLE.tone_classes.filter((c) => c !== aiLabel);
+      const otherSum = others.reduce((acc, c) => acc + (mlBase.prediction.probabilities[c] || 0.01), 0) || 1;
+      blended[aiLabel] = 0.84;
+      others.forEach((c) => {
+        blended[c] = Number((((mlBase.prediction.probabilities[c] || 0.01) / otherSum) * restWeight).toFixed(4));
+      });
+      data = {
+        language: lg,
+        prediction: { label: aiLabel, confidence: 84.0, probabilities: blended },
+        explanation: {
+          top_contributing_features: [
+            { feature: "Qwen2.5 Semantic AI", contribution: "0.840" },
+            ...mlBase.explanation.top_contributing_features.slice(0, 4),
+          ],
+        },
+      };
+      posTokens = quickPosLocal(text, lg);
+    } catch (e) {
+      data = classifyLocal(text, lg);
+      posTokens = quickPosLocal(text, lg);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "تحليل / Analyze";
+    }
+  } else if (API_ONLINE) {
     const [clfRes, anRes] = await Promise.all([
       fetch("/api/classify", {
         method: "POST",
@@ -268,12 +402,9 @@ async function runClassify() {
     data = await clfRes.json();
     const anData = await anRes.json();
     posTokens = anData.linguistics.tokens || [];
-  } else if (BUNDLE) {
-    const lg = detectLanguage(text);
+  } else {
     data = classifyLocal(text, lg);
     posTokens = quickPosLocal(text, lg);
-  } else {
-    return;
   }
 
   const lang = data.language;
@@ -290,7 +421,6 @@ async function runClassify() {
   document.getElementById("res-en").textContent = meta.en;
   document.getElementById("res-conf").textContent = `${pred.confidence.toFixed(1)}%`;
 
-  // Render clean CSS probability bars sorted descending
   const barsEl = document.getElementById("prob-bars");
   barsEl.innerHTML = "";
   const sorted = BUNDLE.tone_classes
@@ -308,7 +438,6 @@ async function runClassify() {
     barsEl.appendChild(row);
   });
 
-  // Optional Details Drawer
   const expEl = document.getElementById("explain-pills");
   expEl.innerHTML = "";
   const feats = data.explanation.top_contributing_features || [];
@@ -376,11 +505,30 @@ function predictLocal(prompt, lang) {
 
 async function runPredict() {
   const inp = document.getElementById("lm-input");
+  const btn = document.getElementById("btn-predict");
   const prompt = inp.value.trim();
-  if (!prompt) return;
+  if (!prompt || !BUNDLE) return;
 
+  const lg = detectLanguage(prompt);
   let out;
-  if (API_ONLINE) {
+
+  if (AI_ACTIVE && AI_READY) {
+    btn.disabled = true;
+    btn.textContent = "⏳ جاري التوقع بـ Qwen2.5...";
+    try {
+      const aiRes = await askWorker({ type: "complete", prompt, lang: lg });
+      out = {
+        language: lg,
+        predictions: aiRes.nextWords && aiRes.nextWords.length ? aiRes.nextWords : predictLocal(prompt, lg).predictions,
+        completion: aiRes.completion || prompt,
+      };
+    } catch (_) {
+      out = predictLocal(prompt, lg);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "توقع وإكمال / Predict";
+    }
+  } else if (API_ONLINE) {
     const res = await fetch("/api/predict-next", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -389,10 +537,8 @@ async function runPredict() {
     const d = await res.json();
     const chosen = d[LM_ENGINE];
     out = { language: d.language, predictions: chosen.predictions, completion: chosen.completion };
-  } else if (BUNDLE) {
-    out = predictLocal(prompt, detectLanguage(prompt));
   } else {
-    return;
+    out = predictLocal(prompt, lg);
   }
 
   const isAr = out.language === "ar";
@@ -402,14 +548,14 @@ async function runPredict() {
   pillsBox.innerHTML = "";
   pillsBox.dir = isAr ? "rtl" : "ltr";
   out.predictions.forEach((p) => {
-    const btn = document.createElement("button");
-    btn.className = "word-btn";
-    btn.innerHTML = `${escapeHtml(p.word)} <small>${p.prob}%</small>`;
-    btn.onclick = () => {
+    const b = document.createElement("button");
+    b.className = "word-btn";
+    b.innerHTML = `${escapeHtml(p.word)} <small>${p.prob}%</small>`;
+    b.onclick = () => {
       inp.value = `${inp.value.trim()} ${p.word}`;
       runPredict();
     };
-    pillsBox.appendChild(btn);
+    pillsBox.appendChild(b);
   });
 
   const compEl = document.getElementById("lm-completion");

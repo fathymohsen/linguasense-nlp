@@ -71,7 +71,7 @@ class ScalarMultiplier(BaseEstimator, TransformerMixin):
         self.weight = weight
 
     def fit(self, X, y=None):
-        self.n_features_in_ = X.shape[1] if hasattr(X, "shape") and len(X.shape) > 1 else 14
+        self.n_features_in_ = X.shape[1] if hasattr(X, "shape") and len(X.shape) > 1 else 15
         self.is_fitted_ = True
         return self
 
@@ -87,7 +87,7 @@ class ScalarMultiplier(BaseEstimator, TransformerMixin):
 class ToneMLP(nn.Module):
     """3-Layer Feed-Forward Neural Network (Lecture 10: Neural Networks)."""
 
-    def __init__(self, input_dim: int, num_classes: int = 6):
+    def __init__(self, input_dim: int, num_classes: int = 7):
         super().__init__()
         self.net = nn.Sequential(
             nn.Linear(input_dim, 128),

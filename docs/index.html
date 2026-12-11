@@ -29,6 +29,19 @@
   </header>
 
   <main class="container main">
+    <!-- Clean AI Engine Bar -->
+    <div class="ai-bar">
+      <div class="ai-status" id="ai-status-text">⚡ الوضع السريع: نموذج المنهج المدرب (7 فئات)</div>
+      <button id="btn-enable-ai" class="btn-ai">✨ تفعيل الذكاء الكامل (أي نص — Qwen2.5 AI)</button>
+    </div>
+    <div id="ai-progress-wrap" class="ai-progress-wrap hidden">
+      <div class="ai-progress-head">
+        <span id="ai-progress-label">جاري تحميل نموذج Qwen2.5 في المتصفح (مرة واحدة فقط)...</span>
+        <strong id="ai-progress-pct">0%</strong>
+      </div>
+      <div class="bar-track"><div id="ai-progress-fill" class="bar-fill" style="width:0%; background:#4f46e5;"></div></div>
+    </div>
+
     <!-- 2 Focused Tabs -->
     <nav class="tabs" role="tablist">
       <button class="tab-btn active" data-tab="tab-tone">🎭 تصنيف نوع الكلام</button>
@@ -40,18 +53,19 @@
       <div class="card">
         <div class="row-between">
           <label class="label" for="tone-input">اكتب أي جملة (عربي أو إنجليزي)</label>
-          <span id="tone-lang-tag" class="tag">EN</span>
+          <span id="tone-lang-tag" class="tag">العربية</span>
         </div>
 
-        <textarea id="tone-input" rows="3" placeholder="اكتب جملة هنا أو جرب مثال من تحت...">هههههه الكود اشتغل من اول مرة وانا دلوقتي شاكك ان فيه مصيبة 😂</textarea>
+        <textarea id="tone-input" rows="3" placeholder="اكتب أي جملة من دماغك أو جرب مثال من تحت...">أنا حزين ومخنوق أوي النهاردة ومش قادر أكمل يومي 😢</textarea>
 
         <div class="demos" id="tone-demos">
-          <button class="chip" data-text="هههههه الكود اشتغل من اول مرة وانا دلوقتي شاكك ان فيه مصيبة 😂">😂 ضحك</button>
+          <button class="chip" data-text="أنا حزين ومخنوق أوي النهاردة ومش قادر أكمل يومي 😢">😢 حزين</button>
+          <button class="chip" data-text="هههههه الكود اشتغل من اول مرة وانا دلوقتي شاكك ان فيه مصيبة 😂">😂 مضحك</button>
           <button class="chip" data-text="كفاية بقى!! انتو ازاي مسحتوا المشروع كله قبل التسليم بساعتين!!">😡 زعيق</button>
           <button class="chip" data-text="خلي بالك من نفسك لو قربت من المكان ده تاني هتندم طول عمرك.">⚠️ تهديد</button>
+          <button class="chip" data-text="I feel so sad and lonely after losing my best friend.">😢 Sad</button>
           <button class="chip" data-text="Dear Professor, please find attached our finalized research report for your review.">🎩 Formal</button>
           <button class="chip" data-text="Hey bro, wanna grab some coffee after class and chill for a bit?">💬 Informal</button>
-          <button class="chip" data-text="The university library opens at eight AM and closes at nine PM on weekdays.">📄 Normal</button>
         </div>
 
         <div class="actions">
@@ -62,10 +76,10 @@
       <!-- Result Card -->
       <div class="card result-card" id="tone-result-card">
         <div class="result-top">
-          <div class="result-emoji" id="res-emoji">😂</div>
+          <div class="result-emoji" id="res-emoji">😢</div>
           <div class="result-titles">
-            <div class="result-ar" id="res-ar">ضحك / فكاهة</div>
-            <div class="result-en" id="res-en">Humor / Laughing</div>
+            <div class="result-ar" id="res-ar">حزين / حزن</div>
+            <div class="result-en" id="res-en">Sad / Emotional</div>
           </div>
           <div class="result-conf" id="res-conf">0%</div>
         </div>
@@ -92,20 +106,20 @@
     <section id="tab-lm" class="tab-panel">
       <div class="card">
         <div class="row-between">
-          <label class="label" for="lm-input">اكتب بداية الجملة واضغط على أي كلمة متوقعة لإضافتها</label>
-          <div class="lm-toggle">
+          <label class="label" for="lm-input">اكتب بداية أي جملة وهو هيكملها ويتوقع الكلمة الجاية</label>
+          <div class="lm-toggle" id="lm-toggle-group">
             <button class="mini-btn active" data-lm="lstm">LSTM</button>
             <button class="mini-btn" data-lm="ngram">N-gram</button>
           </div>
         </div>
 
-        <input id="lm-input" type="text" class="text-input" value="معالجة اللغات الطبيعية هي" placeholder="ابدأ كتابة جملة..." />
+        <input id="lm-input" type="text" class="text-input" value="النهاردة الجو جميل وأنا نفسي" placeholder="ابدأ كتابة أي جملة..." />
 
         <div class="demos" id="lm-demos">
+          <button class="chip" data-prompt="النهاردة الجو جميل وأنا نفسي">النهاردة الجو جميل وأنا نفسي</button>
           <button class="chip" data-prompt="معالجة اللغات الطبيعية هي">معالجة اللغات الطبيعية هي</button>
-          <button class="chip" data-prompt="أنا ذاهب إلى الجامعة">أنا ذاهب إلى الجامعة</button>
-          <button class="chip" data-prompt="natural language processing is">natural language processing is</button>
-          <button class="chip" data-prompt="thank you very much for">thank you very much for</button>
+          <button class="chip" data-prompt="Yesterday I went to the">Yesterday I went to the</button>
+          <button class="chip" data-prompt="Natural language processing is">Natural language processing is</button>
         </div>
 
         <div class="actions">

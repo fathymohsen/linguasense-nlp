@@ -10,6 +10,7 @@ PLOTS_DIR = ARTIFACTS_DIR / "plots"
 RANDOM_SEED = 42
 
 TONE_CLASSES = [
+    "sad",
     "humor",
     "shouting",
     "threat",
@@ -19,6 +20,14 @@ TONE_CLASSES = [
 ]
 
 CLASS_METADATA = {
+    "sad": {
+        "en": "Sad / Emotional",
+        "ar": "حزين / حزن",
+        "emoji": "😢",
+        "color": "#0284C7",
+        "desc_en": "Sadness, grief, loneliness, heartbreak, disappointment, or emotional pain.",
+        "desc_ar": "حزن، زعل، وحدة، اكتئاب، أو ألم نفسي.",
+    },
     "humor": {
         "en": "Humor / Laughing",
         "ar": "ضحك / فكاهة",

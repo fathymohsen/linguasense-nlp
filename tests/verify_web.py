@@ -17,14 +17,14 @@ def check_bundle_and_assets():
     bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
     for lang in ("en", "ar"):
         clf = bundle["classifiers"][lang]
-        assert len(clf["classes"]) == 6
+        assert len(clf["classes"]) == 7
         assert len(clf["word_tfidf"]) > 200
         assert len(clf["char_tfidf"]) > 200
-        assert len(clf["regex"]["scale"]) == 14
+        assert len(clf["regex"]["scale"]) == 15
         lm = bundle["language_models"][lang]
         assert len(lm["lstm"]["contexts"]) > 100
         assert len(lm["ngram"]["bigrams"]) > 50
-        assert len(bundle["search_corpus"][lang]) == 300
+        assert len(bundle["search_corpus"][lang]) == 350
     plots = list((DOCS / "plots").glob("*.png"))
     assert len(plots) == 6, f"Expected 6 plots in docs/plots, found {len(plots)}"
     print(f"[PASS] docs/model_bundle.json ({bundle_path.stat().st_size / 1024:.1f} KB) and 6 plots verified")
@@ -106,7 +106,7 @@ def check_static_pages_server():
     )
     try:
         time.sleep(1.5)
-        for path in ["/", "/styles.css", "/app.js", "/model_bundle.json", "/plots/confusion_matrix_en.png"]:
+        for path in ["/", "/styles.css", "/app.js", "/ai_worker.js", "/model_bundle.json", "/plots/confusion_matrix_en.png"]:
             req = urllib.request.Request(f"http://127.0.0.1:8001{path}")
             with urllib.request.urlopen(req, timeout=5) as resp:
                 assert resp.status == 200, f"Static {path} returned {resp.status}"

@@ -66,6 +66,18 @@ RE_ANGER = re.compile(
     re.IGNORECASE | re.UNICODE,
 )
 
+# Sad / emotional cues (English + Arabic)
+RE_SAD = re.compile(
+    r"(?:\b(?:sad|sadness|lonely|depressed|heartbroken|crying|tears|miss you|grief|hopeless|"
+    r"miserable|unhappy|pain|broken|devastated|passed away|exhausted|hurt inside|feel empty|"
+    r"lost someone|sobbing|sorrow|gloomy|down today)\b|"
+    r"(?:^|[\s\W])(?:حزين|حزينه|حزينة|حزن|زعلان|زعلانه|زعلانة|مخنوق|مخنوقه|مخنوقة|مكتئب|اكتئاب|"
+    r"بعيط|دموع|دموعي|وحيد|وحيده|وحيدة|وحده|وحدة|مكسور|قلبي وجعني|تعبان نفسيا|مقهور|خسرت|"
+    r"فقدت|مات|توفي|توفى|وحشني|مضايق|الدنيا سودا|هموم|يأس|وجع|ألم|الم|حسرة|حسره|تعبان اوي|مش قادر اكمل)(?=$|[\s\W])|"
+    r"[😭😢💔😞😔])",
+    re.IGNORECASE | re.UNICODE,
+)
+
 FEATURE_NAMES = [
     "uppercase_ratio",
     "all_caps_word_count",
@@ -78,6 +90,7 @@ FEATURE_NAMES = [
     "informal_pattern",
     "threat_pattern",
     "anger_pattern",
+    "sad_pattern",
     "word_count_norm",
     "avg_word_len_norm",
     "punct_density",
@@ -103,6 +116,7 @@ def _extract_single(text: str) -> list[float]:
     informal_hits = min(len(RE_INFORMAL.findall(clean_ar)), 3) / 3.0
     threat_hits = min(len(RE_THREAT.findall(clean_ar)), 3) / 3.0
     anger_hits = min(len(RE_ANGER.findall(clean_ar)), 3) / 3.0
+    sad_hits = min(len(RE_SAD.findall(clean_ar)), 3) / 3.0
 
     tokens = RE_WORD_TOKENS.findall(clean_ar)
     word_count_norm = min(len(tokens), 30) / 30.0
@@ -122,6 +136,7 @@ def _extract_single(text: str) -> list[float]:
         informal_hits,
         threat_hits,
         anger_hits,
+        sad_hits,
         word_count_norm,
         avg_word_len_norm,
         punct_density,
@@ -156,6 +171,7 @@ def explain_regex_signals(text: str) -> dict[str, dict]:
         "informal_matches": RE_INFORMAL.findall(clean_ar),
         "threat_matches": RE_THREAT.findall(clean_ar),
         "anger_matches": RE_ANGER.findall(clean_ar),
+        "sad_matches": RE_SAD.findall(clean_ar),
     }
     values = dict(zip(FEATURE_NAMES, [round(v, 3) for v in vec]))
     return {"features": values, "matches": matches}

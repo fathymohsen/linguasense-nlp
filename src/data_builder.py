@@ -12,6 +12,43 @@ from .config import DATA_DIR, RANDOM_SEED, TONE_CLASSES
 # 1. ENGLISH TONE DATASET TEMPLATES (Diverse lexical & syntactic variations)
 # ==============================================================================
 EN_SEEDS = {
+    "sad": {
+        "openers": [
+            "Honestly,", "Today", "Lately", "I feel so sad because", "I'm heartbroken,",
+            "It hurts so much,", "I feel completely lonely,", "Sadly,", "I can't stop crying,", "",
+        ],
+        "cores": [
+            "I feel completely empty inside and nothing brings me joy anymore",
+            "losing someone you truly loved leaves a wound that never heals",
+            "I have been crying alone in my room since early this morning",
+            "everything I worked so hard for fell apart right before my eyes",
+            "I miss the way things used to be before everything changed",
+            "my heart feels so heavy today and I just want to disappear",
+            "nobody seems to care or notice how much pain I am hiding",
+            "hearing the bad news completely shattered my hopes for this year",
+            "I feel depressed and exhausted from pretending to be okay every day",
+            "walking through the house feels unbearably lonely without you here",
+            "I failed the exam after studying for weeks and feel hopeless",
+            "tears keep falling whenever I remember the promises we made",
+            "it is painful to realize that the people you trusted walked away",
+            "I feel left out and forgotten by everyone I thought was my friend",
+            "the silence in this empty apartment makes me feel deeply unhappy",
+            "my grandfather passed away yesterday and our whole family is grieving",
+            "I am drowning in sorrow and have no energy left to keep trying",
+            "every night feels darker than the one before when you feel alone",
+            "I wish I could turn back time and fix all the mistakes I made",
+            "my chest aches from holding back these tears all afternoon",
+            "nothing worked out the way I dreamed and I feel crushed inside",
+            "saying goodbye at the airport broke my heart into a million pieces",
+            "I feel down today and cannot find a single reason to smile",
+            "the disappointment hurts even more because I gave it my absolute best",
+            "sitting alone at the end of a long day feels so miserable",
+            "I feel lost, overwhelmed, and deeply sad about how things ended",
+        ],
+        "closers": [
+            ".", "...", "😢", "💔", "😔", "I really miss them.", "",
+        ],
+    },
     "humor": {
         "openers": [
             "Hahaha", "Lol", "OMG haha", "Bro I'm crying laughing", "Seriously though",
@@ -244,6 +281,17 @@ EN_SEEDS = {
 }
 
 EN_UNSEEN_EVAL = [
+    # sad (10)
+    ("I feel so sad and lonely today after everyone forgot my birthday.", "sad"),
+    ("My heart is completely broken since my best friend moved far away 😢", "sad"),
+    ("I couldn't hold back my tears after hearing the devastating news this morning.", "sad"),
+    ("Honestly I feel exhausted and depressed from pretending everything is fine.", "sad"),
+    ("Losing my pet dog left our entire house feeling empty and full of grief.", "sad"),
+    ("I studied for months and still failed, I feel so hopeless and disappointed.", "sad"),
+    ("Sitting alone in the dark tonight, the sorrow feels way too heavy 💔", "sad"),
+    ("It hurts deeply when someone you trusted breaks your heart without caring.", "sad"),
+    ("I miss my late grandmother so much whenever the holidays arrive 😔", "sad"),
+    ("Nothing feels exciting anymore, I just feel down and unhappy all week.", "sad"),
     # humor (10)
     ("Why did the neural network go to therapy? It had too many hidden layers haha!", "humor"),
     ("LMAO my laptop fan sounds like an airplane taking off just from opening Chrome 😂", "humor"),
@@ -316,6 +364,43 @@ EN_UNSEEN_EVAL = [
 # 2. ARABIC TONE DATASET TEMPLATES (MSA + Egyptian Colloquial)
 # ==============================================================================
 AR_SEEDS = {
+    "sad": {
+        "openers": [
+            "بصراحة", "النهاردة", "والله", "انا حزين اوي عشان", "قلبي مكسور،",
+            "بجد مخنوق،", "حاسس بوحدة رهيبة،", "للأسف،", "مش قادر امسك دموعي،", "",
+        ],
+        "cores": [
+            "حاسس اني مخنوق وتعبان نفسيا ومفيش اي حاجة قادرة تفرحني",
+            "فقدان شخص غالي عليك بيسيب وجع كبير في القلب مش بيروح ابدا",
+            "قاعد لوحدي في الاوضة وبعيط من الصبح ومحدش حاسس بيا خالص",
+            "كل حاجة تعبت فيها طول السنة ضاعت في لحظة قدام عيني",
+            "وحشني الايام الحلوة اللي كنا بنضحك فيها قبل ما الدنيا تتغير",
+            "قلبي واجعني اوي النهاردة وحاسس ان الدنيا كلها ضاقت بيا",
+            "محدش بيسأل عليا ولا حاسس بكمية الألم والزعل اللي جوايا",
+            "الخبر الوحش ده كسر فرحتي وخلاني ادخل في حالة اكتئاب شديدة",
+            "تعبان من كتر ما بمثل اني كويس وانا من جوايا مكسور ومقهور",
+            "البيت بقى فاضي وموحش جدا من غير وجودك معانا على السفرة",
+            "سقطت في المادة رغم اني ذاكرت كتير وحاسس بيأس واحباط كبير",
+            "دموعي بتنزل لوحدها كل ما افتكر الذكريات القديمة اللي بينا",
+            "صعب اوي لما تكتشف ان اقرب الناس ليك اتخلوا عنك في وقت شدتك",
+            "حاسس اني وحيد وماليش حد احكيله الهموم اللي شايلها لوحدي",
+            "السكون والوحدة بالليل بيخلوا الحزن يزيد جوايا بشكل مش طبيعي",
+            "جدي توفي امبارح والبيت كله مليان حزن وبكاء على فراقه",
+            "مش قادر اكمل يومي من كتر الحزن والضيق اللي حاسس بيه دلوقتي",
+            "كل ليلة بتعدي اصعب من اللي قبلها وانا شايل هم الدنيا على كتفي",
+            "نفسي الزمن يرجع لورا عشان اصلح الغلطة اللي خسرتني اغلى الناس",
+            "صدري واجعني من كتر الكتمان والدموع اللي حابسها طول اليوم",
+            "مفيش اي حاجة مشيت زي ما كنت بحلم وحاسس بخيبة امل كبيرة",
+            "لحظة الوداع في المطار كسرت قلبي وخلتني اعيط زي الاطفال",
+            "حزين جدا النهاردة ومش لاقي اي سبب يخليني ابتسم حتى مجاملة",
+            "الوجع اكبر بكتير لما تدي كل طاقتك وفي الاخر تلاقي الخذلان",
+            "القعاد لوحدك في اخر اليوم وانت زعلان احساس مؤلم جدا",
+            "حاسس بضياع وحزن عميق بعد ما خسرت الشغل اللي كنت بحبه",
+        ],
+        "closers": [
+            ".", "...", "😢", "💔", "😔", "ربنا يصبرني.", "",
+        ],
+    },
     "humor": {
         "openers": [
             "هههههه", "يخربيت الضحك", "والله فصلتني ضحك", "موتني من الضحك", "نكتة جامدة اوي",
@@ -599,6 +684,17 @@ AR_UNSEEN_EVAL = [
     ("تعمل الإشارات المرورية على تنظيم حركة السيارات والمشاة في التقاطعات.", "normal"),
     ("يستطيع الحاسوب معالجة ملايين العمليات الحسابية في الثانية الواحدة.", "normal"),
     ("نشر الباحثون نتائج التجارب في جدول مقارن يوضح دقة كل نموذج.", "normal"),
+    # sad (10)
+    ("أنا حزين ومخنوق أوي النهاردة ومش قادر أتكلم مع حد.", "sad"),
+    ("قلبي مكسور من ساعة ما صاحبي سافر وسابني لوحدي 😢", "sad"),
+    ("معرفتش أمسك دموعي أول ما سمعت خبر وفاة جدي الصبح.", "sad"),
+    ("بصراحة حاسس باكتئاب ويأس ومفيش حاجة ليها طعم خالص.", "sad"),
+    ("زعلان جداً إن تعبي طول الترم راح على الفاضي في الآخر 💔", "sad"),
+    ("الوحدة بالليل بتخليني أحس بوجع وحزن ملوش آخر.", "sad"),
+    ("مقهور أوي من الظلم اللي شوفته النهاردة ومش عارف أنام.", "sad"),
+    ("وحشني أيام زمان لما كنا متجمعين ومحدش شايل هم الدنيا 😔", "sad"),
+    ("خسرت أقرب إنسان ليا وحاسس إن الدنيا كلها سودا في عيني.", "sad"),
+    ("تعبان نفسياً ومضايق جداً من اللي حصل النهاردة في البيت.", "sad"),
 ]
 
 # ==============================================================================

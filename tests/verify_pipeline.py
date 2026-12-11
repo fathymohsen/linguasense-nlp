@@ -68,6 +68,7 @@ def main():
         # Check all 4 core architectures produce valid probabilities
         bundle = joblib.load(ARTIFACTS_DIR / f"classifier_{lang}.joblib")
         sample = "WHAT IS WRONG WITH YOU?!" if lang == "en" else "كفاية بقى بطلوا دوشة!!"
+        sad_sample = "I feel so sad and lonely today 😢" if lang == "en" else "أنا حزين ومخنوق أوي النهاردة 😢"
         for mname in [
             "Linear SVM (TF-IDF + Regex)",
             "Logistic Regression (TF-IDF + Regex)",
@@ -79,6 +80,8 @@ def main():
             s_probs = sum(res["probabilities"].values())
             assert abs(s_probs - 1.0) < 0.02, f"Prob sum mismatch for {mname}: {s_probs}"
             assert res["label"] == "shouting", f"Expected shouting for {sample} ({mname}), got {res['label']}"
+            res_sad = bundle.predict(sad_sample, model_name=mname)
+            assert res_sad["label"] == "sad", f"Expected sad for {sad_sample} ({mname}), got {res_sad['label']}"
         exp = bundle.explain_prediction(sample)
         assert "regex" in exp and "top_contributing_features" in exp
     print("[PASS] Classifier metrics & multi-model inference")
