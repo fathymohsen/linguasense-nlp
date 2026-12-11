@@ -131,25 +131,14 @@ function refreshAiUi() {
   const setupBox = document.getElementById("groq-setup-box");
   const connBox = document.getElementById("groq-connected-box");
   const connLabel = document.getElementById("ai-connected-label");
-  const toneHint = document.getElementById("tone-hint");
-  const lmHint = document.getElementById("lm-hint");
-  const lmTag = document.getElementById("lm-engine-tag");
 
   if (API_KEY) {
-    const prov = detectProvider(API_KEY);
-    const pName = providerLabel(prov);
     setupBox.classList.add("hidden");
     connBox.classList.remove("hidden");
-    connLabel.innerHTML = `🟢 متصل بـ <b>${pName}</b> — يفهم ويصنف ويكمل أي جملة`;
-    toneHint.textContent = `يتم التحليل بواسطة ${pName}`;
-    lmHint.textContent = `يتم الإكمال بواسطة ${pName}`;
-    lmTag.textContent = pName;
+    connLabel.innerHTML = "🟢 <b>الذكاء الاصطناعي مفعّل</b> — يفهم ويصنف ويكمل أي جملة";
   } else {
     setupBox.classList.remove("hidden");
     connBox.classList.add("hidden");
-    toneHint.textContent = "أضف مفتاح Gemini أو OpenRouter بالأعلى لتحليل أي نص (شغال حالياً بنموذج المنهج)";
-    lmHint.textContent = "أضف مفتاح Gemini أو OpenRouter بالأعلى لتكملة أي جملة (شغال حالياً بنموذج المنهج)";
-    lmTag.textContent = "LSTM Fallback";
   }
 }
 
@@ -675,6 +664,8 @@ async function runPredict() {
 
   const lg = detectLanguage(prompt);
   inp.dir = lg === "ar" ? "rtl" : "ltr";
+  const lmTag = document.getElementById("lm-engine-tag");
+  if (lmTag) lmTag.textContent = lg === "ar" ? "العربية" : "English";
 
   let out;
   if (API_KEY) {
