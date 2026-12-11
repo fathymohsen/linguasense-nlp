@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LinguaSense — تحليل الكلام وتكملة الجمل بـ Groq</title>
+  <title>LinguaSense — تحليل الكلام وتكملة الجمل بالذكاء الاصطناعي</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -29,20 +29,23 @@
   </header>
 
   <main class="container main">
-    <!-- Clean Groq API Connection Bar -->
+    <!-- Clean AI API Connection Bar (Gemini / OpenRouter / Groq) -->
     <div class="groq-card" id="groq-setup-box">
       <div class="groq-head">
-        <span>⚡ ربط الذكاء الاصطناعي عبر <b>Groq API</b> (يحفظ المفتاح في متصفحك فقط)</span>
-        <a href="https://console.groq.com/keys" target="_blank" rel="noopener">احصل على مفتاح مجاني ↗</a>
+        <span>⚡ ربط الذكاء الاصطناعي (يُحفظ المفتاح في متصفحك فقط)</span>
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">مفتاح Gemini المجاني (الأسهل) ↗</a>
+          <a href="https://openrouter.ai/keys" target="_blank" rel="noopener">أو OpenRouter بحساب GitHub ↗</a>
+        </div>
       </div>
       <div class="groq-row">
-        <input id="groq-key-input" type="password" class="text-input groq-input" placeholder="الصق مفتاح Groq API هنا (gsk_...)" />
-        <button id="btn-save-groq" class="btn-primary">حفظ وتفعيل Groq</button>
+        <input id="groq-key-input" type="password" class="text-input groq-input" placeholder="الصق مفتاح Gemini (AIza...) أو OpenRouter (sk-or-...) أو Groq (gsk_...)" />
+        <button id="btn-save-groq" class="btn-primary">حفظ وتفعيل الذكاء الاصطناعي</button>
       </div>
     </div>
 
     <div class="groq-connected hidden" id="groq-connected-box">
-      <span>🟢 متصل بـ <b>Groq AI (Llama 3.3 70B)</b> — يفهم ويصنف ويكمل أي جملة</span>
+      <span id="ai-connected-label">🟢 متصل بالذكاء الاصطناعي — يفهم ويصنف ويكمل أي جملة</span>
       <button id="btn-clear-groq" class="btn-ghost">تغيير / مسح المفتاح</button>
     </div>
 
@@ -106,8 +109,8 @@
     <section id="tab-lm" class="tab-panel">
       <div class="card">
         <div class="row-between">
-          <label class="label" for="lm-input">اكتب بداية أي جملة و Groq هيكملها لك</label>
-          <span id="lm-engine-tag" class="tag">Groq / LSTM</span>
+          <label class="label" for="lm-input">اكتب بداية أي جملة والذكاء الاصطناعي هيكملها لك</label>
+          <span id="lm-engine-tag" class="tag">AI / LSTM</span>
         </div>
 
         <input id="lm-input" type="text" class="text-input" value="النهاردة الجو جميل وأنا نفسي" placeholder="ابدأ كتابة أي جملة..." />

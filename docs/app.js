@@ -1,17 +1,43 @@
-/* LinguaSense — Direct Groq API (Llama 3.3 70B) + Instant Course Model Fallback */
+/* LinguaSense — Universal Free AI API (Gemini / OpenRouter / Groq) + Instant Course Model Fallback */
 
-const GROQ_KEY_STORAGE = "linguasense_groq_key";
+const AI_KEY_STORAGE = "linguasense_ai_key";
+const LEGACY_GROQ_STORAGE = "linguasense_groq_key";
+
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 const GROQ_MODELS = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"];
+
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+const OPENROUTER_MODELS = [
+  "meta-llama/llama-3.3-70b-instruct:free",
+  "google/gemma-3-27b-it:free",
+  "openrouter/free",
+];
+
+const GEMINI_MODELS = ["gemini-2.5-flash", "gemini-2.0-flash"];
 
 let API_ONLINE = false;
 let BUNDLE = null;
 let LANG_MODE = "auto";
-let GROQ_KEY = localStorage.getItem(GROQ_KEY_STORAGE) || "";
+let API_KEY = localStorage.getItem(AI_KEY_STORAGE) || localStorage.getItem(LEGACY_GROQ_STORAGE) || "";
+
+function detectProvider(key) {
+  const k = (key || "").trim();
+  if (k.startsWith("AIza")) return "gemini";
+  if (k.startsWith("sk-or-")) return "openrouter";
+  if (k.startsWith("gsk_")) return "groq";
+  return "gemini";
+}
+
+function providerLabel(provider) {
+  if (provider === "gemini") return "Google Gemini (2.5 Flash)";
+  if (provider === "openrouter") return "OpenRouter Free AI";
+  if (provider === "groq") return "Groq AI (Llama 3.3 70B)";
+  return "AI API";
+}
 
 async function init() {
   bindEvents();
-  refreshGroqUi();
+  refreshAiUi();
 
   try {
     const ctrl = new AbortController();
@@ -71,18 +97,19 @@ function bindEvents() {
   document.getElementById("btn-save-groq").addEventListener("click", () => {
     const val = document.getElementById("groq-key-input").value.trim();
     if (!val) return;
-    GROQ_KEY = val;
-    localStorage.setItem(GROQ_KEY_STORAGE, val);
+    API_KEY = val;
+    localStorage.setItem(AI_KEY_STORAGE, val);
     document.getElementById("groq-key-input").value = "";
-    refreshGroqUi();
+    refreshAiUi();
     runClassify();
     runPredict();
   });
 
   document.getElementById("btn-clear-groq").addEventListener("click", () => {
-    GROQ_KEY = "";
-    localStorage.removeItem(GROQ_KEY_STORAGE);
-    refreshGroqUi();
+    API_KEY = "";
+    localStorage.removeItem(AI_KEY_STORAGE);
+    localStorage.removeItem(LEGACY_GROQ_STORAGE);
+    refreshAiUi();
     runClassify();
     runPredict();
   });
@@ -91,39 +118,118 @@ function bindEvents() {
   document.getElementById("btn-predict").addEventListener("click", runPredict);
 }
 
-function refreshGroqUi() {
+function refreshAiUi() {
   const setupBox = document.getElementById("groq-setup-box");
   const connBox = document.getElementById("groq-connected-box");
+  const connLabel = document.getElementById("ai-connected-label");
   const toneHint = document.getElementById("tone-hint");
   const lmHint = document.getElementById("lm-hint");
   const lmTag = document.getElementById("lm-engine-tag");
 
-  if (GROQ_KEY) {
+  if (API_KEY) {
+    const prov = detectProvider(API_KEY);
+    const pName = providerLabel(prov);
     setupBox.classList.add("hidden");
     connBox.classList.remove("hidden");
-    toneHint.textContent = "يتم التحليل بواسطة Groq API (Llama 3.3 70B)";
-    lmHint.textContent = "يتم الإكمال بواسطة Groq API (Llama 3.3 70B)";
-    lmTag.textContent = "Groq Llama 3.3";
+    connLabel.innerHTML = `🟢 متصل بـ <b>${pName}</b> — يفهم ويصنف ويكمل أي جملة`;
+    toneHint.textContent = `يتم التحليل بواسطة ${pName}`;
+    lmHint.textContent = `يتم الإكمال بواسطة ${pName}`;
+    lmTag.textContent = pName;
   } else {
     setupBox.classList.remove("hidden");
     connBox.classList.add("hidden");
-    toneHint.textContent = "أضف مفتاح Groq بالأعلى لتحليل أي نص بالذكاء الاصطناعي (شغال حالياً بنموذج المنهج)";
-    lmHint.textContent = "أضف مفتاح Groq بالأعلى لتكملة أي جملة حرة (شغال حالياً بنموذج المنهج)";
+    toneHint.textContent = "أضف مفتاح Gemini أو OpenRouter بالأعلى لتحليل أي نص (شغال حالياً بنموذج المنهج)";
+    lmHint.textContent = "أضف مفتاح Gemini أو OpenRouter بالأعلى لتكملة أي جملة (شغال حالياً بنموذج المنهج)";
     lmTag.textContent = "LSTM Fallback";
   }
 }
 
 // ============================================================================
-// GROQ API CLIENT
+// UNIVERSAL AI CLIENT (Gemini / OpenRouter / Groq)
 // ============================================================================
-async function callGroq(messages, temperature = 0.2, maxTokens = 200) {
+function parseJsonSafe(rawText) {
+  let clean = String(rawText || "").trim();
+  clean = clean.replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+  const firstBrace = clean.indexOf("{");
+  const lastBrace = clean.lastIndexOf("}");
+  if (firstBrace !== -1 && lastBrace > firstBrace) {
+    clean = clean.slice(firstBrace, lastBrace + 1);
+  }
+  return JSON.parse(clean);
+}
+
+async function callGemini(systemPrompt, userPrompt, temperature = 0.2, maxTokens = 260) {
+  let lastError = null;
+  for (const model of GEMINI_MODELS) {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(API_KEY)}`;
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+        generationConfig: {
+          temperature,
+          maxOutputTokens: maxTokens,
+          responseMimeType: "application/json",
+        },
+      }),
+    });
+    if (res.ok) {
+      const json = await res.json();
+      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return parseJsonSafe(text);
+    }
+    const errText = await res.text();
+    if (res.status === 400 || res.status === 403) {
+      throw new Error(`مفتاح Gemini غير صحيح أو مرفوض (${res.status}). تأكد من المفتاح.`);
+    }
+    if (res.status === 404 || res.status === 429) {
+      lastError = new Error(`Gemini (${res.status}): ${errText}`);
+      continue;
+    }
+    throw new Error(`Gemini API Error (${res.status}): ${errText}`);
+  }
+  throw lastError || new Error("تعذر الاتصال بـ Gemini API.");
+}
+
+async function callOpenRouter(messages, temperature = 0.2, maxTokens = 260) {
+  let lastError = null;
+  for (const model of OPENROUTER_MODELS) {
+    const res = await fetch(OPENROUTER_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${API_KEY}`,
+        "HTTP-Referer": window.location.origin,
+        "X-Title": "LinguaSense NLP",
+      },
+      body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens }),
+    });
+    if (res.ok) {
+      const json = await res.json();
+      const text = json?.choices?.[0]?.message?.content || "{}";
+      return parseJsonSafe(text);
+    }
+    const errText = await res.text();
+    if (res.status === 401) throw new Error("مفتاح OpenRouter غير صحيح (401).");
+    if (res.status === 404 || res.status === 429) {
+      lastError = new Error(`OpenRouter (${res.status}): ${errText}`);
+      continue;
+    }
+    throw new Error(`OpenRouter Error (${res.status}): ${errText}`);
+  }
+  throw lastError || new Error("تعذر الاتصال بـ OpenRouter.");
+}
+
+async function callGroq(messages, temperature = 0.2, maxTokens = 240) {
   let lastError = null;
   for (const model of GROQ_MODELS) {
     const res = await fetch(GROQ_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${GROQ_KEY}`,
+        Authorization: `Bearer ${API_KEY}`,
       },
       body: JSON.stringify({
         model,
@@ -133,24 +239,33 @@ async function callGroq(messages, temperature = 0.2, maxTokens = 200) {
         response_format: { type: "json_object" },
       }),
     });
-
     if (res.ok) {
       const json = await res.json();
-      const content = json?.choices?.[0]?.message?.content || "{}";
-      return JSON.parse(content);
+      return parseJsonSafe(json?.choices?.[0]?.message?.content || "{}");
     }
     const errText = await res.text();
-    if (res.status === 401) throw new Error("مفتاح Groq غير صحيح (401). تأكد من المفتاح.");
+    if (res.status === 401) throw new Error("مفتاح Groq غير صحيح (401).");
     if (res.status === 429 || res.status === 404) {
       lastError = new Error(`Groq (${res.status}): ${errText}`);
       continue;
     }
-    throw new Error(`Groq API Error (${res.status}): ${errText}`);
+    throw new Error(`Groq Error (${res.status}): ${errText}`);
   }
   throw lastError || new Error("تعذر الاتصال بـ Groq API.");
 }
 
-async function classifyWithGroq(text, lang) {
+async function callAI(systemPrompt, userPrompt, temperature = 0.2, maxTokens = 260) {
+  const provider = detectProvider(API_KEY);
+  if (provider === "gemini") return callGemini(systemPrompt, userPrompt, temperature, maxTokens);
+  const messages = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt },
+  ];
+  if (provider === "openrouter") return callOpenRouter(messages, temperature, maxTokens);
+  return callGroq(messages, temperature, maxTokens);
+}
+
+async function classifyWithAI(text, lang) {
   const isAr = lang === "ar";
   const sysPrompt =
     "You are an expert bilingual (Arabic + English) speech tone classifier. " +
@@ -162,14 +277,7 @@ async function classifyWithGroq(text, lang) {
     `"reason" (one short clear sentence in ${isAr ? "Egyptian Arabic" : "English"} explaining why this text expresses that tone), ` +
     '"scores" (object mapping all 7 labels: sad, humor, shouting, threat, formal, informal, normal to percentages summing to 100).';
 
-  const res = await callGroq(
-    [
-      { role: "system", content: sysPrompt },
-      { role: "user", content: text },
-    ],
-    0.15,
-    220
-  );
+  const res = await callAI(sysPrompt, text, 0.15, 240);
 
   const valid = new Set(BUNDLE.tone_classes);
   const label = valid.has(res.label) ? res.label : "normal";
@@ -196,8 +304,7 @@ async function classifyWithGroq(text, lang) {
   };
 }
 
-async function completeWithGroq(prompt, lang) {
-  const isAr = lang === "ar";
+async function completeWithAI(prompt, lang) {
   const sysPrompt =
     "You are a natural bilingual sentence completion and next-word prediction engine. " +
     "Given a partial sentence from the user, continue it naturally in the EXACT same language and dialect (Egyptian/MSA Arabic or English). " +
@@ -205,14 +312,7 @@ async function completeWithGroq(prompt, lang) {
     '"continuation" (only the remaining words to finish the sentence naturally, 5 to 14 words, WITHOUT repeating the user\'s input text), ' +
     '"next_words" (array of 5 objects [{"word": "<single word>", "prob": <int 1-99>}] representing the top 5 most likely single next words right after the user\'s text, summing roughly to 100).';
 
-  const res = await callGroq(
-    [
-      { role: "system", content: sysPrompt },
-      { role: "user", content: `Complete this partial sentence: "${prompt}"` },
-    ],
-    0.65,
-    200
-  );
+  const res = await callAI(sysPrompt, `Complete this partial sentence: "${prompt}"`, 0.65, 240);
 
   let cont = String(res.continuation || "").replace(/^["'«»\s]+|["'«»\s]+$/g, "").trim();
   if (cont.toLowerCase().startsWith(prompt.trim().toLowerCase())) {
@@ -435,12 +535,14 @@ async function runClassify() {
 
   let data = null;
   let posTokens = quickPosLocal(text, lg);
+  reasonEl.classList.add("hidden");
+  reasonEl.textContent = "";
 
-  if (GROQ_KEY) {
+  if (API_KEY) {
     btn.disabled = true;
-    btn.textContent = "⏳ بيسأل Groq...";
+    btn.textContent = "⏳ جاري التحليل...";
     try {
-      data = await classifyWithGroq(text, lg);
+      data = await classifyWithAI(text, lg);
     } catch (err) {
       reasonEl.textContent = `⚠️ ${err.message}`;
       reasonEl.classList.remove("hidden");
@@ -478,11 +580,9 @@ async function runClassify() {
   document.getElementById("res-conf").textContent = `${pred.confidence.toFixed(1)}%`;
 
   if (data.reason) {
-    reasonEl.textContent = `💬 رأي Groq: ${data.reason}`;
+    reasonEl.textContent = `💬 التفسير: ${data.reason}`;
     reasonEl.dir = lg === "ar" ? "rtl" : "ltr";
     reasonEl.classList.remove("hidden");
-  } else if (!reasonEl.textContent.startsWith("⚠️")) {
-    reasonEl.classList.add("hidden");
   }
 
   const barsEl = document.getElementById("prob-bars");
@@ -523,11 +623,11 @@ async function runPredict() {
   inp.dir = lg === "ar" ? "rtl" : "ltr";
 
   let out;
-  if (GROQ_KEY) {
+  if (API_KEY) {
     btn.disabled = true;
-    btn.textContent = "⏳ بيكمل من Groq...";
+    btn.textContent = "⏳ بيكمل الجملة...";
     try {
-      out = await completeWithGroq(prompt, lg);
+      out = await completeWithAI(prompt, lg);
     } catch (err) {
       out = { language: lg, prompt, continuation: `(⚠️ ${err.message})`, predictions: [] };
     } finally {
