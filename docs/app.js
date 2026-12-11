@@ -151,9 +151,49 @@ function parseJsonSafe(rawText) {
   const firstBrace = clean.indexOf("{");
   const lastBrace = clean.lastIndexOf("}");
   if (firstBrace !== -1 && lastBrace > firstBrace) {
-    clean = clean.slice(firstBrace, lastBrace + 1);
+    try {
+      return JSON.parse(clean.slice(firstBrace, lastBrace + 1));
+    } catch (_) {}
+  } else if (firstBrace !== -1) {
+    try {
+      return JSON.parse(clean.slice(firstBrace));
+    } catch (_) {}
   }
-  return JSON.parse(clean);
+
+  // Resilient regex recovery if output was truncated or had unescaped quotes
+  const recovered = {};
+  const lblMatch = clean.match(/"label"\s*:\s*"([a-z]+)"/i);
+  if (lblMatch) recovered.label = lblMatch[1].toLowerCase();
+  const confMatch = clean.match(/"confidence"\s*:\s*(\d+(?:\.\d+)?)/);
+  if (confMatch) recovered.confidence = Number(confMatch[1]);
+  const reasonMatch = clean.match(/"reason"\s*:\s*"([^"\n]*)/);
+  if (reasonMatch) recovered.reason = reasonMatch[1].trim();
+  const contMatch = clean.match(/"continuation"\s*:\s*"([^"\n]*)/);
+  if (contMatch) recovered.continuation = contMatch[1].trim();
+
+  const words = [];
+  const wordRe = /"word"\s*:\s*"([^"\n]+)"(?:\s*,\s*"prob"\s*:\s*(\d+))?/g;
+  let wm;
+  while ((wm = wordRe.exec(clean)) !== null) {
+    words.push({ word: wm[1].trim(), prob: Number(wm[2] || 20) });
+  }
+  if (words.length) recovered.next_words = words;
+
+  if (Object.keys(recovered).length > 0) return recovered;
+  if (!clean.startsWith("{") && clean.length > 0) {
+    return { continuation: clean, next_words: [] };
+  }
+  return {};
+}
+
+function extractGeminiText(json) {
+  const parts = json?.candidates?.[0]?.content?.parts || [];
+  const nonThought = parts
+    .filter((p) => !p.thought && typeof p.text === "string")
+    .map((p) => p.text)
+    .join("\n")
+    .trim();
+  return nonThought || parts.map((p) => p.text || "").join("\n").trim() || "{}";
 }
 
 async function discoverGeminiModels(apiKey) {
@@ -189,7 +229,7 @@ async function _invokeGeminiModel(model, systemPrompt, userPrompt, temperature, 
   });
 }
 
-async function callGemini(systemPrompt, userPrompt, temperature = 0.2, maxTokens = 260) {
+async function callGemini(systemPrompt, userPrompt, temperature = 0.2, maxTokens = 1024) {
   let lastError = null;
   const candidates = [...new Set([...(CACHED_GEMINI_MODEL ? [CACHED_GEMINI_MODEL] : []), ...GEMINI_MODELS])];
 
@@ -199,8 +239,7 @@ async function callGemini(systemPrompt, userPrompt, temperature = 0.2, maxTokens
       CACHED_GEMINI_MODEL = model;
       refreshAiUi();
       const json = await res.json();
-      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      return parseJsonSafe(text);
+      return parseJsonSafe(extractGeminiText(json));
     }
     const errText = await res.text();
     if (res.status === 400 || res.status === 403) {
@@ -223,8 +262,7 @@ async function callGemini(systemPrompt, userPrompt, temperature = 0.2, maxTokens
       CACHED_GEMINI_MODEL = model;
       refreshAiUi();
       const json = await res.json();
-      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
-      return parseJsonSafe(text);
+      return parseJsonSafe(extractGeminiText(json));
     }
     if ([404, 429, 500, 502, 503, 504].includes(res.status)) {
       const errText = await res.text();
@@ -296,7 +334,7 @@ async function callGroq(messages, temperature = 0.2, maxTokens = 240) {
   throw lastError || new Error("تعذر الاتصال بـ Groq API.");
 }
 
-async function callAI(systemPrompt, userPrompt, temperature = 0.2, maxTokens = 260) {
+async function callAI(systemPrompt, userPrompt, temperature = 0.2, maxTokens = 1024) {
   const provider = detectProvider(API_KEY);
   if (provider === "gemini") return callGemini(systemPrompt, userPrompt, temperature, maxTokens);
   const messages = [
@@ -319,7 +357,7 @@ async function classifyWithAI(text, lang) {
     `"reason" (one short clear sentence in ${isAr ? "Egyptian Arabic" : "English"} explaining why this text expresses that tone), ` +
     '"scores" (object mapping all 8 labels: happy, sad, humor, shouting, threat, formal, informal, normal to percentages summing to 100).';
 
-  const res = await callAI(sysPrompt, text, 0.15, 280);
+  const res = await callAI(sysPrompt, text, 0.15, 1024);
 
   const valid = new Set(AI_CLASSES);
   const label = valid.has(res.label) ? res.label : "normal";
@@ -354,7 +392,7 @@ async function completeWithAI(prompt, lang) {
     '"continuation" (only the remaining words to finish the sentence naturally, 5 to 14 words, WITHOUT repeating the user\'s input text), ' +
     '"next_words" (array of 5 objects [{"word": "<single word>", "prob": <int 1-99>}] representing the top 5 most likely single next words right after the user\'s text, summing roughly to 100).';
 
-  const res = await callAI(sysPrompt, `Complete this partial sentence: "${prompt}"`, 0.65, 240);
+  const res = await callAI(sysPrompt, `Complete this partial sentence: "${prompt}"`, 0.65, 1024);
 
   let cont = String(res.continuation || "").replace(/^["'«»\s]+|["'«»\s]+$/g, "").trim();
   if (cont.toLowerCase().startsWith(prompt.trim().toLowerCase())) {
