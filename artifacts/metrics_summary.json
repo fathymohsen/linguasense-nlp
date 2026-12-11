@@ -1,0 +1,1255 @@
+{
+  "elapsed_seconds": 350.79,
+  "datasets": {
+    "tone_en_rows": 2116,
+    "tone_ar_rows": 2116,
+    "unseen_en_rows": 60,
+    "unseen_ar_rows": 60,
+    "lm_en_sentences": 4164,
+    "lm_ar_sentences": 1591
+  },
+  "classifiers": {
+    "en": {
+      "language": "en",
+      "train_size": 1692,
+      "test_size": 424,
+      "unseen_size": 60,
+      "classes": [
+        "formal",
+        "humor",
+        "informal",
+        "normal",
+        "shouting",
+        "threat"
+      ],
+      "models": [
+        {
+          "model": "Naive Bayes (BoW)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.8167,
+          "unseen_f1": 0.814
+        },
+        {
+          "model": "Logistic Regression (BoW)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.8,
+          "unseen_f1": 0.8035
+        },
+        {
+          "model": "Naive Bayes (TF-IDF + Regex)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.95,
+          "unseen_f1": 0.9475
+        },
+        {
+          "model": "Logistic Regression (TF-IDF + Regex)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.9833,
+          "unseen_f1": 0.9833
+        },
+        {
+          "model": "Linear SVM (TF-IDF + Regex)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.9833,
+          "unseen_f1": 0.9833
+        },
+        {
+          "model": "PyTorch MLP (TF-IDF + Regex)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 1.0,
+          "unseen_f1": 1.0
+        }
+      ],
+      "confusion_matrices": {
+        "Naive Bayes (BoW)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "Logistic Regression (BoW)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "Naive Bayes (TF-IDF + Regex)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "Logistic Regression (TF-IDF + Regex)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "Linear SVM (TF-IDF + Regex)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "PyTorch MLP (TF-IDF + Regex)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ]
+      },
+      "best_svm_report": {
+        "formal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "humor": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "informal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "normal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 44.0
+        },
+        "shouting": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "threat": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 424.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 424.0
+        }
+      },
+      "mlp_history": {
+        "train_loss": [
+          0.5732,
+          0.0138,
+          0.0034,
+          0.0026,
+          0.002,
+          0.0017,
+          0.0013,
+          0.0008,
+          0.0007,
+          0.0006,
+          0.0006,
+          0.0005,
+          0.0004,
+          0.0004,
+          0.0004,
+          0.0003,
+          0.0003,
+          0.0003,
+          0.0003,
+          0.0002,
+          0.0002,
+          0.0002
+        ],
+        "val_loss": [
+          0.2658,
+          0.0019,
+          0.0005,
+          0.0003,
+          0.0002,
+          0.0002,
+          0.0001,
+          0.0001,
+          0.0001,
+          0.0001,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "train_acc": [
+          0.9232,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "val_acc": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "ablation": [
+        {
+          "config": "1. Lowercase + Drop ALL Stopwords",
+          "test_f1": 1.0,
+          "unseen_acc": 0.8167
+        },
+        {
+          "config": "2. Lemmatized + Drop ALL Stopwords",
+          "test_f1": 1.0,
+          "unseen_acc": 0.8833
+        },
+        {
+          "config": "3. Keep Case + Keep Negations",
+          "test_f1": 1.0,
+          "unseen_acc": 0.8333
+        },
+        {
+          "config": "4. Full Hybrid (Word+Char TF-IDF + Regex)",
+          "test_f1": 1.0,
+          "unseen_acc": 0.9833
+        }
+      ]
+    },
+    "ar": {
+      "language": "ar",
+      "train_size": 1692,
+      "test_size": 424,
+      "unseen_size": 60,
+      "classes": [
+        "formal",
+        "humor",
+        "informal",
+        "normal",
+        "shouting",
+        "threat"
+      ],
+      "models": [
+        {
+          "model": "Naive Bayes (BoW)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.8167,
+          "unseen_f1": 0.8134
+        },
+        {
+          "model": "Logistic Regression (BoW)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.85,
+          "unseen_f1": 0.8495
+        },
+        {
+          "model": "Naive Bayes (TF-IDF + Regex)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.8667,
+          "unseen_f1": 0.8574
+        },
+        {
+          "model": "Logistic Regression (TF-IDF + Regex)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.95,
+          "unseen_f1": 0.9496
+        },
+        {
+          "model": "Linear SVM (TF-IDF + Regex)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.9667,
+          "unseen_f1": 0.9667
+        },
+        {
+          "model": "PyTorch MLP (TF-IDF + Regex)",
+          "cv_f1_mean": 1.0,
+          "cv_f1_std": 0.0,
+          "test_acc": 1.0,
+          "test_precision": 1.0,
+          "test_recall": 1.0,
+          "test_f1": 1.0,
+          "unseen_acc": 0.9167,
+          "unseen_f1": 0.9157
+        }
+      ],
+      "confusion_matrices": {
+        "Naive Bayes (BoW)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "Logistic Regression (BoW)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "Naive Bayes (TF-IDF + Regex)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "Logistic Regression (TF-IDF + Regex)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "Linear SVM (TF-IDF + Regex)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ],
+        "PyTorch MLP (TF-IDF + Regex)": [
+          [
+            76,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            76,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            76,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            44,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            76,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            76
+          ]
+        ]
+      },
+      "best_svm_report": {
+        "formal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "humor": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "informal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "normal": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 44.0
+        },
+        "shouting": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "threat": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 76.0
+        },
+        "accuracy": 1.0,
+        "macro avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 424.0
+        },
+        "weighted avg": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 424.0
+        }
+      },
+      "mlp_history": {
+        "train_loss": [
+          0.624,
+          0.0256,
+          0.0044,
+          0.0022,
+          0.0019,
+          0.0017,
+          0.0011,
+          0.0012,
+          0.0008,
+          0.0006,
+          0.0007,
+          0.0004,
+          0.0004,
+          0.0004,
+          0.0004,
+          0.0003,
+          0.0003,
+          0.0002,
+          0.0002,
+          0.0002,
+          0.0003,
+          0.0002
+        ],
+        "val_loss": [
+          0.3355,
+          0.0027,
+          0.0005,
+          0.0003,
+          0.0002,
+          0.0001,
+          0.0001,
+          0.0001,
+          0.0001,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "train_acc": [
+          0.8794,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "val_acc": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "ablation": [
+        {
+          "config": "1. Lowercase + Drop ALL Stopwords",
+          "test_f1": 1.0,
+          "unseen_acc": 0.8333
+        },
+        {
+          "config": "2. Lemmatized + Drop ALL Stopwords",
+          "test_f1": 1.0,
+          "unseen_acc": 0.8667
+        },
+        {
+          "config": "3. Keep Case + Keep Negations",
+          "test_f1": 1.0,
+          "unseen_acc": 0.8667
+        },
+        {
+          "config": "4. Full Hybrid (Word+Char TF-IDF + Regex)",
+          "test_f1": 1.0,
+          "unseen_acc": 0.95
+        }
+      ]
+    }
+  },
+  "language_models": {
+    "en": {
+      "vocab_size": 3279,
+      "train_sentences": 3747,
+      "test_sentences": 417,
+      "ngram": {
+        "perplexity": 43.33,
+        "top1_acc": 0.4461,
+        "top5_acc": 0.558
+      },
+      "lstm": {
+        "perplexity": 37.66,
+        "top1_acc": 0.4518,
+        "top5_acc": 0.5377
+      },
+      "lstm_history": {
+        "train_loss": [
+          6.3225,
+          5.3652,
+          4.3528,
+          3.6545,
+          3.336,
+          3.1448,
+          2.9858,
+          2.8465,
+          2.7138,
+          2.5857,
+          2.4646,
+          2.3463
+        ],
+        "val_loss": [
+          5.5165,
+          4.6221,
+          3.8103,
+          3.4858,
+          3.414,
+          3.4108,
+          3.4178,
+          3.4478,
+          3.4954,
+          3.5528,
+          3.6026,
+          3.6287
+        ],
+        "val_ppl": [
+          248.75,
+          101.71,
+          45.16,
+          32.65,
+          30.39,
+          30.29,
+          30.5,
+          31.43,
+          32.96,
+          34.91,
+          36.69,
+          37.66
+        ]
+      }
+    },
+    "ar": {
+      "vocab_size": 1099,
+      "train_sentences": 1431,
+      "test_sentences": 160,
+      "ngram": {
+        "perplexity": 2.23,
+        "top1_acc": 0.8144,
+        "top5_acc": 0.8706
+      },
+      "lstm": {
+        "perplexity": 1.77,
+        "top1_acc": 0.8538,
+        "top5_acc": 0.8991
+      },
+      "lstm_history": {
+        "train_loss": [
+          6.1651,
+          4.4697,
+          2.4345,
+          1.2953,
+          0.8885,
+          0.7365,
+          0.6704,
+          0.6389,
+          0.622,
+          0.6101,
+          0.6024,
+          0.5965
+        ],
+        "val_loss": [
+          5.5455,
+          3.3625,
+          1.6037,
+          0.9684,
+          0.7286,
+          0.6433,
+          0.6128,
+          0.6036,
+          0.6023,
+          0.5764,
+          0.5745,
+          0.5717
+        ],
+        "val_ppl": [
+          256.07,
+          28.86,
+          4.97,
+          2.63,
+          2.07,
+          1.9,
+          1.85,
+          1.83,
+          1.83,
+          1.78,
+          1.78,
+          1.77
+        ]
+      }
+    }
+  },
+  "similarity_search": {
+    "en": {
+      "indexed_docs": 2116,
+      "vocab_size": 3978,
+      "path": "C:\\Users\\PC\\.gemini\\antigravity\\scratch\\linguasense-nlp-project\\artifacts\\search_index_en.joblib"
+    },
+    "ar": {
+      "indexed_docs": 2116,
+      "vocab_size": 3827,
+      "path": "C:\\Users\\PC\\.gemini\\antigravity\\scratch\\linguasense-nlp-project\\artifacts\\search_index_ar.joblib"
+    }
+  }
+}

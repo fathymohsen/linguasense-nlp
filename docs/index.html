@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinguaSense — Bilingual (EN + AR) Smart NLP Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-logo">🧠</span>
+        <div>
+          <div class="brand-title">LinguaSense <span class="badge-accent">EN + AR</span></div>
+          <div class="brand-sub">Smart Text Tone Analyzer &amp; Next-Word Predictor</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div id="engine-badge" class="engine-pill">⏳ Loading NLP Engine...</div>
+        <div class="lang-switch" role="group" aria-label="Language Mode">
+          <button class="lang-btn active" data-lang="auto">Auto / تلقائي</button>
+          <button class="lang-btn" data-lang="en">English</button>
+          <button class="lang-btn" data-lang="ar">العربية</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="hero container">
+    <div class="hero-content">
+      <h1>Bilingual Natural Language Processing Studio</h1>
+      <p class="hero-ar" dir="rtl">منصة ذكية ثنائية اللغة (عربي + إنجليزي) لتصنيف نبرة ونوع الكلام، التنبؤ بالكلمة القادمة، والتحليل اللغوي الشامل</p>
+      <div class="hero-stats" id="hero-stats">
+        <div class="stat-chip"><strong id="stat-en-acc">100%</strong><span>EN Unseen Accuracy</span></div>
+        <div class="stat-chip"><strong id="stat-ar-acc">96.7%</strong><span>AR Unseen Accuracy</span></div>
+        <div class="stat-chip"><strong id="stat-ppl">37.7 / 1.8</strong><span>LSTM Perplexity (EN/AR)</span></div>
+        <div class="stat-chip"><strong>13 / 13</strong><span>Course Lectures Covered</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tabs Bar -->
+  <nav class="tabs-nav container" role="tablist">
+    <button class="tab-btn active" data-tab="tab-tone">🎭 Tone Classifier <small>تصنيف الكلام</small></button>
+    <button class="tab-btn" data-tab="tab-lm">🔮 Next-Word Predictor <small>توقع الكلمات</small></button>
+    <button class="tab-btn" data-tab="tab-lab">🔬 NLP Lab &amp; Search <small>التحليل والبحث</small></button>
+    <button class="tab-btn" data-tab="tab-bench">📊 Benchmarks &amp; Syllabus <small>النتائج والمنهج</small></button>
+    <button class="tab-btn" data-tab="tab-viva">🎓 Viva Q&amp;A <small>دليل المناقشة</small></button>
+  </nav>
+
+  <main class="container main-content">
+    <!-- ==================== TAB 1: TONE CLASSIFIER ==================== -->
+    <section id="tab-tone" class="tab-panel active">
+      <div class="grid-2-1">
+        <div class="card">
+          <div class="card-header">
+            <h2>🎭 Speech Tone, Style &amp; Threat Classifier</h2>
+            <span id="tone-detected-lang" class="pill-info">EN</span>
+          </div>
+
+          <div class="demo-chips-group">
+            <div class="chips-label">English Quick Demos:</div>
+            <div class="chips-row" id="en-demo-chips"></div>
+            <div class="chips-label">عينات عربية سريعة:</div>
+            <div class="chips-row" id="ar-demo-chips"></div>
+          </div>
+
+          <label class="field-label" for="tone-input">Enter any English or Arabic sentence / اكتب أي جملة بالعربي أو الإنجليزي:</label>
+          <textarea id="tone-input" rows="3" placeholder="Type or click a demo above...">Hahaha my code compiled on the first try and now I'm suspicious 😂</textarea>
+
+          <div class="action-row">
+            <select id="tone-model-select" class="select-input">
+              <option value="Linear SVM (TF-IDF + Regex)">Linear SVM (TF-IDF + Regex)</option>
+              <option value="Logistic Regression (TF-IDF + Regex)">Logistic Regression (TF-IDF + Regex)</option>
+              <option value="PyTorch MLP (TF-IDF + Regex)">PyTorch MLP (TF-IDF + Regex)</option>
+              <option value="Naive Bayes (TF-IDF + Regex)">Naive Bayes (TF-IDF + Regex)</option>
+              <option value="Logistic Regression (BoW)">Logistic Regression (BoW Baseline)</option>
+              <option value="Naive Bayes (BoW)">Naive Bayes (BoW Baseline)</option>
+            </select>
+            <button id="btn-classify" class="btn-primary">Analyze Tone / حلّل النبرة</button>
+          </div>
+        </div>
+
+        <div class="card tone-result-card" id="tone-result-card">
+          <div class="result-meta">Predicted Speech Class / نوع الكلام</div>
+          <div class="result-main" id="tone-result-main">😂 Humor / Laughing</div>
+          <div class="result-sub" id="tone-result-ar">ضحك / فكاهة</div>
+          <div class="confidence-wrap">
+            <div class="confidence-head">
+              <span>Confidence Score</span>
+              <strong id="tone-confidence">0%</strong>
+            </div>
+            <div class="progress-track"><div id="tone-confidence-bar" class="progress-fill"></div></div>
+          </div>
+          <p class="result-desc" id="tone-result-desc"></p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>📊 6-Class Probability Distribution</h3>
+          <div class="chart-box"><canvas id="tone-prob-chart"></canvas></div>
+        </div>
+
+        <div class="card">
+          <h3>🔍 Explainability: Why This Prediction?</h3>
+          <div class="explain-block">
+            <h4>Session 2 — Regex Tone Signals</h4>
+            <div id="regex-signals-box" class="pills-wrap"></div>
+          </div>
+          <div class="explain-block">
+            <h4>Top Contributing Words / Char N-grams</h4>
+            <div id="top-features-box" class="pills-wrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Batch Analysis -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📂 Batch Multi-Line / CSV Classifier</h3>
+          <button id="btn-download-batch" class="btn-secondary hidden">⬇️ Download CSV</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <textarea id="batch-input" rows="5">Hahaha that was hilarious!
+WHY DID YOU DELETE THE PROJECT?!
+If you leak that data I will destroy you.
+Dear Professor, please find attached our final report.
+هههههه موتني ضحك والله😂
+خلي بالك من نفسك لو قربت تاني هتندم
+متقلقش يا صاحبي هنتقابل بكرة بعد المحاضرة</textarea>
+            <div class="action-row" style="margin-top:0.75rem;">
+              <input type="file" id="batch-file" accept=".csv,.txt" class="file-input" />
+              <button id="btn-batch" class="btn-primary">Run Batch Analysis</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table" id="batch-table">
+              <thead>
+                <tr><th>Text</th><th>Lang</th><th>Predicted Tone</th><th>Conf %</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: NEXT-WORD PREDICTOR ==================== -->
+    <section id="tab-lm" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>🔮 Next-Word Prediction &amp; Sentence Autocomplete (Lecture 13)</h2>
+          <span id="lm-detected-lang" class="pill-info">EN</span>
+        </div>
+
+        <div class="chips-row" id="lm-presets">
+          <button class="chip-btn" data-prompt="natural language processing is">EN: natural language processing is</button>
+          <button class="chip-btn" data-prompt="thank you very much for">EN: thank you very much for</button>
+          <button class="chip-btn" data-prompt="i want to go to">EN: i want to go to</button>
+          <button class="chip-btn" data-prompt="recurrent neural networks are">EN: recurrent neural networks are</button>
+          <button class="chip-btn" data-prompt="معالجة اللغات الطبيعية هي">AR: معالجة اللغات الطبيعية هي</button>
+          <button class="chip-btn" data-prompt="أنا ذاهب إلى الجامعة">AR: أنا ذاهب إلى الجامعة</button>
+          <button class="chip-btn" data-prompt="السلام عليكم ورحمة">AR: السلام عليكم ورحمة</button>
+          <button class="chip-btn" data-prompt="تستخدم الشبكات العصبية في">AR: تستخدم الشبكات العصبية في</button>
+        </div>
+
+        <label class="field-label" for="lm-input">Start typing a sentence (click any predicted word below to append it!):</label>
+        <div class="action-row">
+          <input id="lm-input" type="text" class="text-input" value="natural language processing is" />
+          <label class="inline-ctrl">Words: <input id="lm-num-words" type="number" min="2" max="12" value="6" class="num-input" /></label>
+          <button id="btn-predict-next" class="btn-primary">Predict &amp; Complete</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>🧠 PyTorch LSTM Neural LM (Top-5 Next Words)</h3>
+          <p class="muted">Click a word button to append it to your sentence:</p>
+          <div id="lstm-word-buttons" class="word-btns-row"></div>
+          <div class="chart-box-sm"><canvas id="lstm-prob-chart"></canvas></div>
+          <div class="completion-box">
+            <span class="comp-label">LSTM Autocomplete:</span>
+            <div id="lstm-completion" class="comp-text"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>📐 Statistical Interpolated N-gram LM (Top-5)</h3>
+          <p class="muted">Baseline trigram + bigram + unigram interpolation:</p>
+          <div id="ngram-word-buttons" class="word-btns-row"></div>
+          <div class="chart-box-sm"><canvas id="ngram-prob-chart"></canvas></div>
+          <div class="completion-box">
+            <span class="comp-label">N-gram Autocomplete:</span>
+            <div id="ngram-completion" class="comp-text"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: NLP LAB & SEARCH ==================== -->
+    <section id="tab-lab" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>🔬 Preprocessing Inspector, POS/NER (Lec 3–4) &amp; Cosine Search (Lec 5–6)</h2>
+          <span id="lab-detected-lang" class="pill-info">EN</span>
+        </div>
+        <div class="chips-row">
+          <button class="chip-btn lab-preset" data-text="Dr. Ahmed is NOT running slowly at Cairo University today!">EN Sample (Negation + NER)</button>
+          <button class="chip-btn lab-preset" data-text="الدكتور أحمد يدرس معالجة اللغات الطبيعية في جامعة القاهرة اليوم!">عينة عربي (POS + NER)</button>
+        </div>
+        <div class="action-row" style="margin-top:0.75rem;">
+          <input id="lab-input" type="text" class="text-input" value="Dr. Ahmed is NOT running slowly at Cairo University today!" />
+          <button id="btn-analyze" class="btn-primary">Run Linguistic Lab</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>1️⃣ Preprocessing Stages (Stemming vs Lemmatization)</h3>
+          <table class="data-table" id="prep-table">
+            <thead><tr><th>Pipeline Stage</th><th>Output</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>2️⃣ POS Tagging &amp; Named Entity Recognition</h3>
+            <span id="ling-engine-badge" class="badge-muted"></span>
+          </div>
+          <h4>Part-of-Speech Tokens:</h4>
+          <div id="pos-pills" class="pills-wrap"></div>
+          <h4 style="margin-top:1rem;">Detected Named Entities (NER):</h4>
+          <div id="ner-pills" class="pills-wrap"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>3️⃣ TF-IDF + Cosine Similarity Search (Top-5 Corpus Matches)</h3>
+        <div class="table-scroll">
+          <table class="data-table" id="search-table">
+            <thead><tr><th>#</th><th>Matched Sentence</th><th>Tone Class</th><th>Cosine Similarity</th><th>Overlapping Terms</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: BENCHMARKS & SYLLABUS ==================== -->
+    <section id="tab-bench" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>📊 Experimental Benchmarks &amp; Course Alignment</h2>
+          <div class="lang-switch">
+            <button class="bench-lang-btn active" data-blang="en">English (EN)</button>
+            <button class="bench-lang-btn" data-blang="ar">العربية (AR)</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table" id="bench-models-table">
+            <thead>
+              <tr><th>Model</th><th>5-Fold CV F1</th><th>Test Acc</th><th>Test Macro-F1</th><th>Unseen Stress-Test Acc</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>⚖️ BoW vs TF-IDF+Regex &amp; PyTorch MLP</h3>
+          <div class="chart-box"><canvas id="bench-compare-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>🧪 Preprocessing Ablation (Question 132 Proof)</h3>
+          <div class="chart-box"><canvas id="bench-ablation-chart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>📉 PyTorch MLP Bias-Variance Loss Curve (Lec 10)</h3>
+          <div class="chart-box"><canvas id="bench-mlp-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>🔥 Confusion Matrix (Best Model)</h3>
+          <img id="bench-cm-img" src="./plots/confusion_matrix_en.png" alt="Confusion Matrix" class="plot-img" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>🔮 Language Model Perplexity &amp; Accuracy (Lec 13)</h3>
+          <div class="table-scroll">
+            <table class="data-table" id="bench-lm-table">
+              <thead><tr><th>Language</th><th>Model</th><th>Perplexity (↓)</th><th>Top-1 Acc</th><th>Top-5 Acc</th></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <h3>📈 LM Perplexity Comparison Plot</h3>
+          <img src="./plots/lm_perplexity_comparison.png" alt="LM Perplexity Comparison" class="plot-img" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>📚 Complete 13-File Course Syllabus Coverage</h3>
+        <div class="table-scroll">
+          <table class="data-table" id="syllabus-table">
+            <thead><tr><th>Course Lecture / Session</th><th>Core NLP Concept</th><th>LinguaSense Implementation</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: VIVA Q&A ==================== -->
+    <section id="tab-viva" class="tab-panel">
+      <div class="card">
+        <h2>🎓 Doctor Viva Defense Guide (أسئلة المناقشة المتوقعة وإجاباتها)</h2>
+        <p class="muted">أهم الأسئلة اللي ممكن الدكتور يسألها في المناقشة وإجاباتها العلمية بالأرقام الفعلية من المشروع:</p>
+
+        <div class="viva-list" dir="rtl">
+          <details class="viva-item" open>
+            <summary>1. ليه شيل الـ Stop words والـ Case-folding ممكن يقلل الدقة في تحليل النبرة والمشاعر؟ (سؤال 132 في بنك الأسئلة)</summary>
+            <p>في مهام تحليل النبرة والمشاعر، كلمات النفي زي <code>not / never</code> أو <code>لا / مش</code> بتعكس المعنى تماماً، وكمان تحويل الحروف كلها إلى lowercase بيضيع إشارة الزعيق <code>ALL CAPS</code>. في تجربة الـ Ablation بالمشروع، الدقة على الجمل الجديدة ارتفعت من <b>81.67%</b> (EN) و<b>83.33%</b> (AR) إلى <b>98.33%</b> و<b>95.00%</b> لما احتفظنا بالنفي واستخدمنا خصائص الـ Regex.</p>
+          </details>
+          <details class="viva-item">
+            <summary>2. إيه الفرق بين Bag-of-Words و TF-IDF، وليه ضفتوا Character N-grams؟</summary>
+            <p>نموذج <b>BoW</b> بيعتمد على عد الكلمات فقط، أما <b>TF-IDF</b> فبيقلل وزن الكلمات المتكررة وبيدي وزن أعلى للكلمات المميزة. إضافة <b>Character N-grams (3–5)</b> مهمة جداً للغة العربية والعامية لأنها بتلتقط الجذور والسوابق واللواحق زي (هأذيك / هضربك / سيادتكم) فرفعت دقة الجمل الجديدة من ~80–85% (BoW) إلى <b>96.7%–100%</b>.</p>
+          </details>
+          <details class="viva-item">
+            <summary>3. إيه الفرق بين Stemming و Lemmatization؟</summary>
+            <p>الـ <b>Stemming</b> (زي Porter أو ISRI) بيقص النهايات بقواعد سريعة فأحياناً يطلع جذور غير لغوية (Overstemming)، بينما الـ <b>Lemmatization</b> (زي spaCy) بيرجع الكلمة لأصلها القاموسي الصحيح حسب موقعها الإعرابي (POS). تقدر توريهم للدكتور لايف في تاب <b>NLP Lab</b>.</p>
+          </details>
+          <details class="viva-item">
+            <summary>4. إزاي تتأكدوا إن الموديل مش حافظ الداتا (Overfitting)؟</summary>
+            <p>استخدمنا 3 مستويات تقييم: (1) 5-Fold Cross-Validation، (2) Stratified 20% Held-out Test Split، و(3) <b>Independent Unseen Stress-Test</b> مكون من 120 جملة مكتوبة يدوياً بشكل مستقل تماماً (60 إنجليزي + 60 عربي) بـ 0% تشابه قوالب مع التدريب، وحقق الموديل عليها <b>100% EN</b> و<b>96.67% AR</b>.</p>
+          </details>
+          <details class="viva-item">
+            <summary>5. ليه PyTorch LSTM اتفوق على Statistical N-gram، وإيه معنى Perplexity؟</summary>
+            <p>الـ <b>N-gram</b> بيعاني من مشكلة الـ Sparsity لو جملة جديدة مجاش نفس الترتيب الحرفي قبل كده. أما الـ <b>LSTM</b> فبيتعلم تمثيلات دلالية (Embeddings) وحالة مخفية (Hidden State) للسياق، فخفّض الـ Perplexity من <b>43.33 → 37.66</b> بالإنجليزي ومن <b>2.23 → 1.77</b> بالعربي. الـ Perplexity = $\exp(\text{Loss})$ وكل ما يقل معناه دقة أعلى.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <span>LinguaSense NLP Studio — Built with Python, PyTorch, scikit-learn, spaCy &amp; Chart.js</span>
+    <span id="footer-mode">Dual-Mode Web App (API + GitHub Pages)</span>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
